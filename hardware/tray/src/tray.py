@@ -1,9 +1,9 @@
 """Mounting tray for the door controller box.
 
 One flat plate that carries every part inside the box: the Raspberry Pi, the
-5V step-down, the relay module, the 12V buffer capacitor, the Wago connectors
-for +12V and GND, and a spare pocket for the Wiegand converter or a level
-shifter. Cable-tie slots hold the parts and the wiring in place.
+5V step-down, the relay module, the lock's radio module, the 12V buffer
+capacitor, the Wago connectors for +12V and GND, and a spare pocket for the
+Wiegand converter or a level shifter. Cable-tie slots hold the parts and the wiring in place.
 
 All sizes are millimetres. The origin is the plate's bottom-left corner as
 seen from the front, with the cables entering along the bottom edge.
@@ -13,7 +13,8 @@ Layout, bottom to top:
 - bottom left: the capacitor and two facing rows of Wago lever connectors
   (GND below, +12V above) with a wiring channel between them that opens to
   the right
-- bottom right: where the three cables come in and fan out
+- bottom middle: where the three cables come in and fan out
+- bottom right: the lock's radio module, its terminal strip facing up
 - middle: the relay (left) and the step-down (right)
 - top: the Pi, turned so its pin header faces the relay and the step-down,
   and the spare pocket to its left
@@ -27,8 +28,8 @@ from cadgen import build123d as bd
 from cadgen import step, stl
 
 # --- Plate -----------------------------------------------------------------
-PLATE_W = 173.0  # PLACEHOLDER: depends on the box
-PLATE_H = 164.0  # PLACEHOLDER: depends on the box
+PLATE_W = 176.0  # PLACEHOLDER: depends on the box
+PLATE_H = 174.0  # PLACEHOLDER: depends on the box
 PLATE_T = 3.0
 CORNER_R = 4.0
 MOUNT_HOLE_D = 4.5  # PLACEHOLDER: depends on how the box takes screws
@@ -39,7 +40,7 @@ POST_H = 5.0  # clearance under the Pi and the step-down for solder joints
 # --- Raspberry Pi 3/4/5 (official mechanical drawing), turned 180 degrees ----
 # USB and Ethernet face left, the pin header runs along the bottom edge with
 # pin 1 at its right end.
-PI_X, PI_Y = 75.0, 102.0
+PI_X, PI_Y = 75.0, 112.0
 PI_BOARD = (85.0, 56.0)
 PI_HOLES = ((23.5, 3.5), (81.5, 3.5), (23.5, 52.5), (81.5, 52.5))
 PI_POST_D = 6.0
@@ -47,7 +48,7 @@ PI_PILOT_D = 2.2  # M2.5 screw cutting its own thread
 
 # --- Step-down, LM2596 with display (shop listing: 65 x 35, holes 61 x 31) ---
 # Input terminals at the left end, output terminals at the right end.
-BUCK_X, BUCK_Y = 101.0, 44.0
+BUCK_X, BUCK_Y = 101.0, 67.0
 BUCK_BOARD = (65.0, 35.0)
 BUCK_HOLE_SPACING = (61.0, 31.0)
 BUCK_POST_D = 6.0
@@ -66,6 +67,16 @@ RELAY_LEDGE_W = 1.2
 RELAY_LEDGE_H = 2.5  # clearance under the board for solder joints
 RELAY_WALL_ABOVE_BOARD = 0.9  # low enough to stay under the terminals' wire entries
 RELAY_TIE_FROM_LEFT = 20.0  # over the middle of the relay body
+
+# --- Lock radio module, SUEDMETALL UeLock I/O module (46 x 46 x 20) ----------
+# It sits in a walled pocket with its terminal strip along the top edge, and a
+# cable tie across its lower half holds it down.
+MODULE_X, MODULE_Y = 123.0, 10.6  # bottom-left inner corner of the pocket
+MODULE_BODY = (46.0, 46.0, 20.0)
+MODULE_FIT = 0.4
+MODULE_WALL_T = 1.6
+MODULE_WALL_H = 5.0
+MODULE_TIE_FROM_BOTTOM = 9.4
 
 # --- Spare pocket: Wiegand converter or level shifter ------------------------
 SPARE_X, SPARE_Y = 6.0, 102.0
@@ -115,15 +126,14 @@ TIE_GROOVE_DEPTH = 1.4
 WIRE_TIES = {
     "bundle_west": (20.0, 70.7, "x", 7.0),
     "bundle_left": (8.2, 84.0, "y", 8.0),
-    "fan_out": (122.0, 34.7, "x", 9.4),
-    "cable_reader": (113.0, 8.0, "y", 10.0),
-    "cable_io": (131.0, 8.0, "y", 10.0),
-    "cable_supply": (149.0, 8.0, "y", 10.0),
+    "fan_out": (109.5, 34.7, "x", 9.4),
+    "cable_reader": (93.0, 8.0, "y", 8.0),
+    "cable_supply": (104.0, 8.0, "y", 8.0),
+    "cable_intercom": (115.0, 8.0, "y", 8.0),
 }
 
 LABEL_SIZE = 4.0
 LABEL_DEPTH = 0.6
-CABLE_LABELS = (("cable_reader", "READER"), ("cable_io", "LOCK"), ("cable_supply", "SUPPLY"))
 
 
 def centred_holes(x0: float, y0: float, board, spacing) -> list[tuple[float, float]]:
@@ -151,6 +161,10 @@ def mount_hole_centres() -> list[tuple[float, float]]:
 
 def relay_pocket_inner() -> tuple[float, float]:
     return (RELAY_BOARD[0] + RELAY_FIT, RELAY_BOARD[1] + RELAY_FIT)
+
+
+def module_pocket_inner() -> tuple[float, float]:
+    return (MODULE_BODY[0] + MODULE_FIT, MODULE_BODY[1] + MODULE_FIT)
 
 
 def wago_pocket_depth() -> float:
@@ -209,6 +223,13 @@ def tie_positions() -> dict[str, tuple[float, float, str, float]]:
         "x",
         relay_d + 2 * RELAY_WALL_T + TIE_SLOT_W + 0.8,
     )
+    module_w, _ = module_pocket_inner()
+    ties["module"] = (
+        MODULE_X + module_w / 2,
+        MODULE_Y + MODULE_TIE_FROM_BOTTOM,
+        "y",
+        module_w + 2 * MODULE_WALL_T + 2.4,
+    )
     ties["spare"] = (
         SPARE_X + SPARE_INNER[0] / 2,
         SPARE_Y + SPARE_INNER[1] / 2,
@@ -219,7 +240,7 @@ def tie_positions() -> dict[str, tuple[float, float, str, float]]:
 
 
 def plate_labels() -> list[tuple[str, float, float, float, float]]:
-    """Names engraved in the plate: (text, x, y, text size, rotation in degrees)."""
+    """Names engraved in the plate under each part: (text, x, y, size, rotation)."""
     labels = [
         ("RASPBERRY PI", PI_X + PI_BOARD[0] / 2, PI_Y + PI_BOARD[1] / 2, 6.0, 0.0),
         ("5V STEP-DOWN", BUCK_X + BUCK_BOARD[0] / 2, BUCK_Y + BUCK_BOARD[1] / 2, 5.0, 0.0),
@@ -228,10 +249,15 @@ def plate_labels() -> list[tuple[str, float, float, float, float]]:
         # above the cable-tie groove that runs under the spare pocket
         ("CONVERTER", SPARE_X + SPARE_INNER[0] / 2, SPARE_Y + SPARE_INNER[1] - 11.5, 3.5, 90.0),
         ("CAPACITOR", CAP_X + CAP_L / 2, CAP_Y - SADDLE_W / 2 - 8.0, 3.5, 0.0),
+        # above the cable-tie groove that runs under the module's pocket
+        (
+            "LOCK MODULE",
+            MODULE_X + module_pocket_inner()[0] / 2,
+            MODULE_Y + module_pocket_inner()[1] / 2 + 4.0,
+            4.5,
+            0.0,
+        ),
     ]
-    for tie, text in CABLE_LABELS:
-        x, y, _, _ = WIRE_TIES[tie]
-        labels.append((text, x - 9.0, y + 2.0, 3.2, 90.0))
     return labels
 
 
@@ -339,6 +365,17 @@ def tray_shape() -> bd.Shape:
         _box(rx, ry + rd - RELAY_LEDGE_W, PLATE_T, rw, RELAY_LEDGE_W, RELAY_LEDGE_H),
     ]
 
+    # Lock module pocket: walls all round
+    mx, my = MODULE_X, MODULE_Y
+    mw, md = module_pocket_inner()
+    mt, mh = MODULE_WALL_T, MODULE_WALL_H
+    adds += [
+        _box(mx - mt, my - mt, PLATE_T, mw + 2 * mt, mt, mh),
+        _box(mx - mt, my + md, PLATE_T, mw + 2 * mt, mt, mh),
+        _box(mx - mt, my, PLATE_T, mt, md, mh),
+        _box(mx + mw, my, PLATE_T, mt, md, mh),
+    ]
+
     # Spare pocket: low walls with openings for wires and one cable tie
     sx, sy = SPARE_X, SPARE_Y
     sw, sh = SPARE_INNER
@@ -381,7 +418,7 @@ def tray_shape() -> bd.Shape:
     for x, y, along, spacing in tie_positions().values():
         cuts += _tie(x, y, along, spacing)
 
-    # Names engraved in the plate: under each part, and beside each cable entry
+    # Names engraved in the plate under each part
     for text, x, y, size, turn in plate_labels():
         sketch = bd.Text(text, font_size=size, align=(bd.Align.CENTER, bd.Align.CENTER))
         cuts.append(
