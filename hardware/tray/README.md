@@ -8,7 +8,7 @@ Seen from the front, with the three cables coming in along the bottom edge:
 
 - **Bottom left:** the 12V buffer capacitor and two rows of Wago lever connectors that face each other across a wiring channel. The lower row is `GND` and the upper row is `+12V`; both labels are engraved on the tray. The capacitor lies at the closed end of the channel, so each of its legs reaches straight into the first entry of a row.
 - **Bottom middle:** the reader, supply and intercom cables come in here, each held by a cable tie, and their wires fan out into the channel.
-- **Bottom right:** the lock's radio module (SÜDMETALL ÜLock I/O module, 46 × 46 × 20 mm) in a walled pocket, with its terminal strip along the top edge and a cable tie across its lower half. It sends the unlock command to the lock by radio, so no cable runs from the box to the lock.
+- **Bottom right:** the lock's radio module (SÜDMETALL ÜLock I/O module, 46 × 46 × 20 mm) in a walled pocket, turned so its terminal strip runs along the top edge, which puts the DC terminals at the right-hand end. A cable tie across its lower half holds it down. It sends the unlock command to the lock by radio, so no cable runs from the box to the lock.
 - **Middle:** the relay module in a walled pocket (it has no mounting holes, so a cable tie over the relay holds it down) and the 5V step-down on four posts.
 - **Top:** the Raspberry Pi (3, 4 or 5) on four posts, turned so its pin header faces the relay and the step-down. That keeps the jumper wires to the relay about 10 cm long. To its left is a spare pocket for the Wiegand to USB converter or a level shifter.
 
@@ -29,7 +29,7 @@ The levers open upwards, so nothing crosses over the connectors. They are held b
 
 ## Status
 
-First draft. The Pi dimensions come from the official drawing, the Wago and lock module dimensions from their manufacturers' data, and the step-down and relay dimensions from their shop listings. Everything marked `PLACEHOLDER` in [src/tray.py](src/tray.py) is a guess and needs a real measurement before printing: the plate size, the capacitor, the spare pocket and the mounting holes. The order of the terminals on the lock module is also assumed (DC, IN 1, IN 2 from the left), which only affects how the wires are drawn in the preview.
+First draft. The Pi dimensions come from the official drawing, the Wago and lock module dimensions from their manufacturers' data, and the step-down and relay dimensions from their shop listings. Everything marked `PLACEHOLDER` in [src/tray.py](src/tray.py) is a guess and needs a real measurement before printing: the plate size, the capacitor, the spare pocket and the mounting holes. On the lock module, which terminal of each pair is plus and which is minus is assumed; it only affects how the wires are drawn in the preview.
 
 ## Build
 

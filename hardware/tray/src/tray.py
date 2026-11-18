@@ -48,7 +48,7 @@ PI_PILOT_D = 2.2  # M2.5 screw cutting its own thread
 
 # --- Step-down, LM2596 with display (shop listing: 65 x 35, holes 61 x 31) ---
 # Input terminals at the left end, output terminals at the right end.
-BUCK_X, BUCK_Y = 101.0, 67.0
+BUCK_X, BUCK_Y = 101.0, 68.0
 BUCK_BOARD = (65.0, 35.0)
 BUCK_HOLE_SPACING = (61.0, 31.0)
 BUCK_POST_D = 6.0
@@ -69,8 +69,9 @@ RELAY_WALL_ABOVE_BOARD = 0.9  # low enough to stay under the terminals' wire ent
 RELAY_TIE_FROM_LEFT = 20.0  # over the middle of the relay body
 
 # --- Lock radio module, SUEDMETALL UeLock I/O module (46 x 46 x 20) ----------
-# It sits in a walled pocket with its terminal strip along the top edge, and a
-# cable tie across its lower half holds it down.
+# It sits in a walled pocket, turned so its terminal strip runs along the top
+# edge. Turned that way the terminals read OUT, IN 2, IN 1, DC from left to
+# right. A cable tie across its lower half holds it down.
 MODULE_X, MODULE_Y = 123.0, 10.6  # bottom-left inner corner of the pocket
 MODULE_BODY = (46.0, 46.0, 20.0)
 MODULE_FIT = 0.4

@@ -57,11 +57,14 @@ MODULE_BX = t.MODULE_X + t.MODULE_FIT / 2
 MODULE_BY = t.MODULE_Y + t.MODULE_FIT / 2
 MODULE_TOP_Y = MODULE_BY + t.MODULE_BODY[1]
 MODULE_TERMINAL_Z = t.PLATE_T + 7.5
-MODULE_TERMINALS = ("DC+", "DC-", "IN1+", "IN1-", "IN2+", "IN2-")
-# Three lanes above the module, where its wires line up before dropping in
+# Left to right with the module turned so its terminal strip is at the top
+MODULE_TERMINALS = ("OUT", "OUT", "OUT", "OUT", "IN2-", "IN2+", "IN1-", "IN1+", "DC-", "DC+")
+# Four lanes above the module, where its wires line up before dropping in.
+# The further right a terminal is, the further from the module its lane.
 MOD_1 = t.MODULE_Y + t.module_pocket_inner()[1] + t.MODULE_WALL_T + 1.6
 MOD_2 = MOD_1 + 1.7
 MOD_3 = MOD_2 + 1.7
+MOD_4 = MOD_3 + 1.7
 
 PI_TOP = t.PLATE_T + t.POST_H + BOARD_T
 HOUSING_H = 14.0  # push-on jumper housing
@@ -406,8 +409,12 @@ def tray_preview():
                    + _to_cable(CABLE_SUPPLY_X - 0.9, LANE_1, Z_B, CABLE_SUPPLY_X, -0.6)))
     w.append(_wire("Wire - GND - Wago to lock module DC-", dark, 1.6,
                    _from_lower(1, 2, LANE_1, Z_A)
-                   + [(dc_minus_x, LANE_1, Z_A), (dc_minus_x, MOD_1, Z_A)]
-                   + _to_module(1, MOD_1, Z_A)))
+                   + [
+                       (dc_minus_x, LANE_1, Z_A),
+                       (dc_minus_x, LANE_4 + 4.0, Z_LOW),
+                       (dc_minus_x, MOD_3, Z_LOW),
+                   ]
+                   + _to_module(8, MOD_3, Z_LOW)))
     link_a, link_b = t.wago_pole_x(0, 0, 4), t.wago_pole_x(0, 1, 0)
     w.append(_wire("Wire - GND - link between the two Wagos", dark, 1.6, [
         (link_a, LOWER_FACE - 9.0, Z_A),
@@ -428,8 +435,12 @@ def tray_preview():
                    + _to_cable(CABLE_READER_X - 0.9, LANE_3, Z_B, CABLE_READER_X, -0.4)))
     w.append(_wire("Wire - 12V - Wago to lock module DC+", red, 1.6,
                    _from_upper(0, 3, LANE_4, Z_A)
-                   + [(dc_plus_x, LANE_4, Z_A), (dc_plus_x, MOD_1, Z_B)]
-                   + _to_module(0, MOD_1, Z_B)))
+                   + [
+                       (dc_plus_x, LANE_4, Z_A),
+                       (dc_plus_x, LANE_4 + 4.0, Z_LOW),
+                       (dc_plus_x, MOD_4, Z_LOW),
+                   ]
+                   + _to_module(9, MOD_4, Z_LOW)))
     w.append(_wire("Wire - 12V - supply cable to Wago", red, 1.6,
                    _from_upper(0, 4, LANE_4, Z_B)
                    + _to_cable(CABLE_SUPPLY_X + 0.9, LANE_4, Z_B, CABLE_SUPPLY_X, 0.6)))
@@ -444,29 +455,29 @@ def tray_preview():
         (com_west, com_y - 8.0, Z_A),
         (com_west, GAP_3, Z_A),
         (com_turn, GAP_3, Z_A),
-        (com_turn, MOD_2, Z_A),
-    ] + _to_module(2, MOD_2, Z_A)))
+        (com_turn, MOD_2, Z_B),
+    ] + _to_module(7, MOD_2, Z_B)))
     w.append(_wire("Wire - relay NO to lock module IN1-", relay_violet, 1.4, [
         (RELAY_BX + 5.0, no_y, RELAY_TERMINAL_Z),
         (no_west, no_y, RELAY_TERMINAL_Z),
         (no_west, no_y - 8.0, Z_A),
         (no_west, GAP_2, Z_A),
         (no_turn, GAP_2, Z_A),
-        (no_turn, MOD_2, Z_B),
-    ] + _to_module(3, MOD_2, Z_B)))
+        (no_turn, MOD_2, Z_A),
+    ] + _to_module(6, MOD_2, Z_A)))
 
     # Intercom door button to the lock module's second input
-    w.append(_wire("Wire - intercom door button to lock module IN2+", yellow, 1.4, [
+    w.append(_wire("Wire - intercom door button to lock module IN2-", brown, 1.4, [
         (CABLE_INTERCOM_X - 0.5, CABLE_END_Y - 2.5, Z_CABLE),
         (CABLE_INTERCOM_X - 0.9, 19.0, Z_D),
-        (CABLE_INTERCOM_X - 0.9, MOD_3, Z_D),
-    ] + _to_module(4, MOD_3, Z_D)))
-    w.append(_wire("Wire - intercom door button to lock module IN2-", brown, 1.4, [
+        (CABLE_INTERCOM_X - 0.9, MOD_1, Z_D),
+    ] + _to_module(4, MOD_1, Z_D)))
+    w.append(_wire("Wire - intercom door button to lock module IN2+", yellow, 1.4, [
         (CABLE_INTERCOM_X + 0.5, CABLE_END_Y - 2.5, Z_CABLE),
         (CABLE_INTERCOM_X + 0.9, 19.0, Z_D),
-        (CABLE_INTERCOM_X + 0.9, MOD_3 - 2.6, Z_D),
-        (CABLE_INTERCOM_X + 0.9, MOD_3, Z_D + 1.7),
-    ] + _to_module(5, MOD_3, Z_D + 1.7)))
+        (CABLE_INTERCOM_X + 0.9, MOD_1 - 2.6, Z_D),
+        (CABLE_INTERCOM_X + 0.9, MOD_1, Z_D + 1.7),
+    ] + _to_module(5, MOD_1, Z_D + 1.7)))
 
     # Reader data lines to the converter
     d0_y, d1_y = LANE_4 + 2.3, LANE_4 + 4.0
@@ -575,7 +586,7 @@ def tray_preview():
         labels.append(
             _label(text, _module_terminal_x(number), MODULE_TOP_Y - 4.0, plate_top + 10.5, 1.9, white, 90.0)
         )
-        labels[-1].label = f"label lock module terminal {text}"
+        labels[-1].label = f"label lock module terminal {number + 1} {text}"
     # What goes into each Wago entry, written on its lever
     entry_names = {
         (0, 0): ("capacitor", "step-down", "converter", "reader", "link"),
