@@ -6,7 +6,7 @@ A 3D-printable case for the door controller. Its floor is a tray that holds ever
 
 Seen from the front, with the three cables coming in along the bottom edge:
 
-- **Bottom left:** the 12V buffer capacitor and two rows of Wago lever connectors that face each other across a wiring channel. The lower row is `GND` and the upper row is `+12V`; both labels are engraved on the tray. The capacitor lies at the closed end of the channel, so each of its legs reaches straight into the first entry of a row.
+- **Bottom left:** the 12V buffer capacitor and two rows of Wago lever connectors that face each other across a wiring channel. The lower row is `GND` and the upper row is `+12V`. The wall behind each row is engraved with the row's name and with the name of the wire that belongs in each entry. The capacitor lies at the closed end of the channel, so each of its legs reaches straight into the first entry of a row.
 - **Bottom middle:** the reader, supply and intercom cables come in here, each held by a cable tie, and their wires fan out into the channel.
 - **Bottom right:** the lock's radio module (SÜDMETALL ÜLock I/O module, 46 × 46 × 20 mm) in a walled pocket, turned so its terminals face the top edge, which puts the DC terminals at the right-hand end. Its terminals are printed DC + −, IN 1, IN 2, OUT 1 and OUT 2, two terminals each. A cable tie across its lower half holds it down. It sends the unlock command to the lock by radio, so no cable runs from the box to the lock.
 - **Middle:** the relay module in a walled pocket (it has no mounting holes, so a cable tie over the relay holds it down) and the 5V step-down on four posts.
@@ -26,7 +26,23 @@ The tray is drawn for the WAGO 221 lever connectors, which take both solid and s
 | `+12V` | supply, step-down, USB power module, lock module, reader, capacitor | one 221-415 (5-way) and one 221-413 (3-way), joined by a short link |
 | `GND` | supply, step-down, USB power module, lock module, reader, capacitor, converter | two 221-415 (5-way), joined by a short link, with one entry spare |
 
-The levers open upwards, so nothing crosses over the connectors. They are held by the fit of their pockets and a low lip under the wire entries. The connector sizes and the make-up of each row are set by `WAGO_WIDTH` and `WAGO_ROWS` in [src/tray.py](src/tray.py).
+The levers open upwards, so nothing crosses over the connectors. They are held by the fit of their pockets and a low lip under the wire entries.
+
+Behind every entry, the wall carries a short name for the wire that goes into it. The entries are only 5.6 mm apart, so the names are short and read upwards:
+
+| Engraved | Wire that goes there |
+| --- | --- |
+| `CAP` | a leg of the buffer capacitor |
+| `STEP` | the 5V step-down |
+| `USB` | the USB power module |
+| `CONV` | the Wiegand to USB converter (ground only) |
+| `READ` | the reader's cable |
+| `PSU` | the 12V supply cable |
+| `LOCK` | the lock's radio module |
+| `FREE` | nothing; a spare entry |
+| `LINK`, under the row's name | the short wire that joins the row's two connectors |
+
+The connector sizes, the make-up of each row and the engraved names are set by `WAGO_WIDTH`, `WAGO_ROWS` and `WAGO_ENTRY_NAMES` in [src/tray.py](src/tray.py).
 
 ## The case
 

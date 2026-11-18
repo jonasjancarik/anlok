@@ -13,6 +13,7 @@ Ready in this folder:
 - A small test piece for checking the fits before printing the whole base
 - The tray on its own, in case it ever goes into a bought box
 - A preview of the fitted-out case with every wire, which serves as the wiring guide
+- Names engraved in the tray: each part's name where it sits, and behind every Wago entry the wire that goes into it
 - Printable files in `STL/` (generated, not committed; the build command is in the README)
 
 ## Decisions made
@@ -41,12 +42,12 @@ Ready in this folder:
 ### 2. Update the model
 
 - [ ] Enter the measurements and rebuild the files
-- [ ] Decide whether to engrave each wire's name next to its Wago entry
 
 ### 3. Print and try the test piece
 
 - [ ] Print `STL/fit_test.stl`
 - [ ] Try the capacitor, the Wago connectors, the relay and the USB power module in their pockets
+- [ ] Check that the names engraved behind the Wago entries came out readable. Their letters are about 2.7 mm tall, close to the smallest a 0.4 mm nozzle prints cleanly.
 - [ ] Note anything too tight or too loose, adjust the model, and reprint the test piece if needed
 
 ### 4. Print the case

@@ -26,6 +26,8 @@ Sizes marked PLACEHOLDER are guesses until the real parts are measured.
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 from cadgen import build123d as bd
 from cadgen import step, stl
 
@@ -69,7 +71,7 @@ BUCK_PILOT_D = 2.6  # PLACEHOLDER: assumes 3 mm holes and M3 screws
 # The board has no mounting holes, so it rests on two ledges inside a walled
 # pocket and a cable tie over the relay body holds it down. The screw
 # terminals are at the left end and the pin header at the right end.
-RELAY_X, RELAY_Y = 41.0, 81.0  # bottom-left inner corner of the pocket
+RELAY_X, RELAY_Y = 41.0, 82.6  # bottom-left inner corner of the pocket
 RELAY_BOARD = (43.0, 18.0)
 RELAY_BOARD_T = 1.6
 RELAY_FIT = 0.4
@@ -123,13 +125,29 @@ WAGO_HEIGHT = 8.4
 WAGO_POLE_PITCH = 5.6
 WAGO_FIT = 0.3
 WAGO_X = 33.0  # left face of both rows
-WAGO_Y = 1.6  # bottom face of the lower row's back wall
+WAGO_Y = 0.0  # bottom face of the lower row's back wall: the plate's bottom edge
 # (label, entries of each connector from left to right) for lower and upper row
 WAGO_ROWS = (("GND", (5, 5)), ("+12V", (5, 3)))
+# The wire that belongs in each entry, from left to right, for each connector of
+# the lower and the upper row. The name is engraved on the back wall behind its
+# entry. None marks the two entries joined by the link: the row's name is
+# engraved behind those.
+#   CAP   the buffer capacitor      CONV  the Wiegand converter
+#   STEP  the 5V step-down          READ  the reader's cable
+#   USB   the USB power module      PSU   the 12V supply cable
+#   LOCK  the lock's radio module   FREE  nothing, a spare entry
+WAGO_ENTRY_NAMES = (
+    (("CAP", "STEP", "USB", "CONV", None), (None, "READ", "PSU", "LOCK", "FREE")),
+    (("CAP", "STEP", "USB", "READ", None), (None, "PSU", "LOCK")),
+)
 WAGO_CHANNEL = 20.0  # between the two rows' wire entries: three wire lanes each
 WAGO_WALL_T = 1.6
 WAGO_WALL_H = 6.0
-WAGO_BACK_T = 6.0  # thick enough to carry the engraved label on top
+WAGO_BACK_T = 7.6  # deep enough to carry the engraved names on top
+WAGO_ENTRY_LABEL_SIZE = 3.8  # the names read along the wall's depth, bottom to top
+WAGO_ENTRY_LABEL_MARGIN = 0.4  # left free at each end of a name
+WAGO_ROW_LABEL_SIZE = 3.6
+WAGO_LINK_LABEL_SIZE = 2.6
 WAGO_LIP_T = 0.8
 WAGO_LIP_H = 1.0
 
@@ -151,7 +169,7 @@ TIE_SLOT_W = 1.6
 TIE_GROOVE_DEPTH = 1.4
 # name: (x, y, direction the wires run, distance between the two slots)
 WIRE_TIES = {
-    "bundle_west": (20.0, 74.7, "x", 7.0),
+    "bundle_west": (20.0, 76.3, "x", 7.0),
     "bundle_left": (8.2, 88.0, "y", 8.0),
     "fan_out": (120.5, 36.7, "x", 13.4),
     "cable_reader": (104.0, 8.0, "y", 8.0),
@@ -159,7 +177,6 @@ WIRE_TIES = {
     "cable_intercom": (126.0, 8.0, "y", 8.0),
 }
 
-LABEL_SIZE = 4.0
 LABEL_DEPTH = 0.6
 
 
@@ -342,8 +359,27 @@ def _tie(x, y, along, spacing) -> list[bd.Shape]:
     return cuts
 
 
+def _bold_text(text, size) -> bd.Sketch:
+    return bd.Text(
+        text,
+        font_size=size,
+        font_style=bd.FontStyle.BOLD,
+        align=(bd.Align.CENTER, bd.Align.CENTER),
+    )
+
+
+@lru_cache(maxsize=1)
+def _entry_label_squeeze() -> float:
+    """How much the entry names are narrowed so that the longest fits the back wall."""
+    names = {name for row in WAGO_ENTRY_NAMES for names in row for name in names if name}
+    longest = max(
+        _bold_text(name, WAGO_ENTRY_LABEL_SIZE).bounding_box().size.X for name in names
+    )
+    return min(1.0, (WAGO_BACK_T - 2 * WAGO_ENTRY_LABEL_MARGIN) / longest)
+
+
 def _wago_row(row, face_y, entries_up) -> tuple[list[bd.Shape], list[bd.Shape]]:
-    """Pockets for one row: a labelled back wall, dividers and a low front lip."""
+    """Pockets for one row: a back wall with the names, dividers and a low front lip."""
     label, sizes = WAGO_ROWS[row]
     depth = wago_pocket_depth()
     width = wago_row_width(row)
@@ -363,12 +399,29 @@ def _wago_row(row, face_y, entries_up) -> tuple[list[bd.Shape], list[bd.Shape]]:
     for index, entries in enumerate(sizes):
         divider_x = wago_pocket_x(row, index) + wago_pocket_width(entries)
         adds.append(_box(divider_x, pocket_y, PLATE_T, WAGO_WALL_T, depth, WAGO_WALL_H))
-    sketch = bd.Text(label, font_size=LABEL_SIZE, align=(bd.Align.CENTER, bd.Align.CENTER))
-    wall_top = PLATE_T + WAGO_WALL_H
-    cuts = [
-        bd.Pos(WAGO_X + width / 2, back_y + WAGO_BACK_T / 2, wall_top - LABEL_DEPTH)
-        * bd.extrude(sketch, LABEL_DEPTH + 1)
-    ]
+    wall_z = PLATE_T + WAGO_WALL_H - LABEL_DEPTH
+    wall_mid = back_y + WAGO_BACK_T / 2
+    cuts = []
+    link_x = []
+    squeeze = _entry_label_squeeze()
+    for index, names in enumerate(WAGO_ENTRY_NAMES[row]):
+        for pole, name in enumerate(names):
+            x = wago_pole_x(row, index, pole)
+            if name is None:
+                link_x.append(x)
+                continue
+            # Narrowed so the longest name fits the wall, and turned to read upwards
+            sketch = bd.scale(_bold_text(name, WAGO_ENTRY_LABEL_SIZE), by=(squeeze, 1, 1))
+            cuts.append(
+                bd.Pos(x, wall_mid, wall_z) * bd.Rot(0, 0, 90) * bd.extrude(sketch, LABEL_DEPTH + 1)
+            )
+    # The row's name over the word LINK, behind the two entries the link joins
+    link_mid = sum(link_x) / len(link_x)
+    for text, size, offset in ((label, WAGO_ROW_LABEL_SIZE, 1.35), ("LINK", WAGO_LINK_LABEL_SIZE, -1.7)):
+        cuts.append(
+            bd.Pos(link_mid, wall_mid + offset, wall_z)
+            * bd.extrude(_bold_text(text, size), LABEL_DEPTH + 1)
+        )
     return adds, cuts
 
 
