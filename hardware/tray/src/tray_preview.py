@@ -41,7 +41,7 @@ def tray_preview():
 
     base = tray()
     base.label = "tray"
-    base.color = srgb("#2B2D31")
+    base.color = srgb("#F4F4F1")
 
     px, py = t.PI_X, t.PI_Y
     pi = _group(
@@ -68,14 +68,17 @@ def tray_preview():
         ],
     )
 
-    rx, ry = t.RELAY_X, t.RELAY_Y
+    rx = t.RELAY_X + t.RELAY_FIT / 2
+    ry = t.RELAY_Y + t.RELAY_FIT / 2
+    relay_z = t.PLATE_T + t.RELAY_LEDGE_H
+    relay_top = relay_z + t.RELAY_BOARD_T
     relay = _group(
         "relay_module",
         [
-            _box(rx, ry, board_z, *t.RELAY_BOARD, BOARD_T, "relay_board", blue),
-            _box(rx + 24.0, ry + 6.5, top_z, 32.0, 27.0, 21.0, "relay_body", black),
-            _box(rx + 59.0, ry + 8.0, top_z, 11.0, 24.0, 14.0, "relay_contacts", blue),
-            _box(rx + 2.0, ry + 12.0, top_z, 8.0, 16.0, 10.0, "relay_control", blue),
+            _box(rx, ry, relay_z, *t.RELAY_BOARD, t.RELAY_BOARD_T, "relay_board", blue),
+            _box(rx + 13.0, ry + 1.25, relay_top, 19.0, 15.5, 15.7, "relay_body", blue),
+            _box(rx + 34.5, ry + 1.5, relay_top, 8.0, 15.0, 10.0, "relay_contacts", blue),
+            _box(rx + 1.5, ry + 5.0, relay_top, 2.5, 8.0, 9.0, "relay_control", black),
         ],
     )
 

@@ -5,7 +5,8 @@ A 3D-printable plate that holds every part inside the box and keeps the wiring i
 The tray carries:
 
 - the Raspberry Pi (3, 4 or 5) on four posts
-- the 5V step-down and the relay module, each on four posts
+- the 5V step-down on four posts
+- the relay module, which has no mounting holes, in a walled pocket with a cable tie over the relay
 - the 12V buffer capacitor in two saddles
 - two Wago 221 connectors, labelled `+12V` and `GND`, with their wire entries facing the wiring channel
 - a spare pocket for the Wiegand to USB converter or a level shifter
@@ -13,7 +14,7 @@ The tray carries:
 
 ## Status
 
-First draft. The Pi and step-down dimensions come from published drawings and the shop listing. Everything marked `PLACEHOLDER` in [src/tray.py](src/tray.py) is a guess and needs a real measurement before printing: the plate size, the relay's hole spacing, the capacitor, the Wago type, the spare pocket and the mounting holes.
+First draft. The Pi dimensions come from the official drawing, and the step-down and relay dimensions from their shop listings. Everything marked `PLACEHOLDER` in [src/tray.py](src/tray.py) is a guess and needs a real measurement before printing: the plate size, the capacitor, the Wago type, the spare pocket and the mounting holes.
 
 ## Build
 
@@ -32,4 +33,4 @@ Running the preview builds the tray as well. The outputs are not committed; rebu
 
 ## Printing
 
-Print flat, plate side down, with no supports. PETG or ASA is a better choice than PLA for a box that stays powered. The posts take M2.5 (Pi) and M3 (step-down, relay) screws that cut their own thread into the pilot holes.
+Print flat, plate side down, with no supports. PETG or ASA is a better choice than PLA for a box that stays powered. The posts take M2.5 (Pi) and M3 (step-down) screws that cut their own thread into the pilot holes.

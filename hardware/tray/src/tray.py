@@ -40,12 +40,19 @@ BUCK_HOLE_SPACING = (61.0, 31.0)
 BUCK_POST_D = 6.0
 BUCK_PILOT_D = 2.6  # PLACEHOLDER: assumes 3 mm holes and M3 screws
 
-# --- Relay module (shop listing: about 72 x 40 x 25) -------------------------
-RELAY_X, RELAY_Y = 84.0, 42.0
-RELAY_BOARD = (72.0, 40.0)
-RELAY_HOLE_SPACING = (66.0, 34.0)  # PLACEHOLDER: not on the listing
-RELAY_POST_D = 7.0
-RELAY_PILOT_D = 2.6  # PLACEHOLDER: assumes 3 mm holes and M3 screws
+# --- Relay module, 1-channel 5V low-level (shop listing: 43 x 18 x 18) -------
+# The board has no mounting holes, so it rests on two ledges inside a walled
+# pocket and a cable tie over the relay body holds it down. The screw
+# terminals are at the +X end.
+RELAY_X, RELAY_Y = 90.0, 50.0  # bottom-left inner corner of the pocket
+RELAY_BOARD = (43.0, 18.0)
+RELAY_BOARD_T = 1.6
+RELAY_FIT = 0.4
+RELAY_WALL_T = 1.6
+RELAY_LEDGE_W = 1.2
+RELAY_LEDGE_H = 2.5  # clearance under the board for solder joints
+RELAY_WALL_ABOVE_BOARD = 0.9  # low enough to stay under the terminals' wire entries
+RELAY_TIE_FROM_LEFT = 22.5  # over the middle of the relay body
 
 # --- Spare pocket: Wiegand converter or level shifter ------------------------
 SPARE_X, SPARE_Y = 142.0, 88.0
@@ -115,6 +122,10 @@ def pi_hole_centres() -> list[tuple[float, float]]:
     return [(PI_X + hx, PI_Y + hy) for hx, hy in PI_HOLES]
 
 
+def relay_pocket_inner() -> tuple[float, float]:
+    return (RELAY_BOARD[0] + RELAY_FIT, RELAY_BOARD[1] + RELAY_FIT)
+
+
 def wago_pocket_inner() -> tuple[float, float]:
     return (WAGO_BODY[0] + WAGO_FIT, WAGO_BODY[1] + WAGO_FIT)
 
@@ -180,16 +191,28 @@ def tray_shape() -> bd.Shape:
     boards = (
         (pi_hole_centres(), PI_POST_D, PI_PILOT_D),
         (centred_holes(BUCK_X, BUCK_Y, BUCK_BOARD, BUCK_HOLE_SPACING), BUCK_POST_D, BUCK_PILOT_D),
-        (
-            centred_holes(RELAY_X, RELAY_Y, RELAY_BOARD, RELAY_HOLE_SPACING),
-            RELAY_POST_D,
-            RELAY_PILOT_D,
-        ),
     )
     for centres, post_d, pilot_d in boards:
         for hx, hy in centres:
             adds.append(_post(hx, hy, post_d))
             cuts.append(_hole(hx, hy, pilot_d, post_top))
+
+    # Relay pocket: walls all round, two ledges for the board, one cable tie
+    rx, ry = RELAY_X, RELAY_Y
+    rw, rd = relay_pocket_inner()
+    rt = RELAY_WALL_T
+    rh = RELAY_LEDGE_H + RELAY_BOARD_T + RELAY_WALL_ABOVE_BOARD
+    adds += [
+        _box(rx - rt, ry - rt, PLATE_T, rw + 2 * rt, rt, rh),
+        _box(rx - rt, ry + rd, PLATE_T, rw + 2 * rt, rt, rh),
+        _box(rx - rt, ry, PLATE_T, rt, rd, rh),
+        _box(rx + rw, ry, PLATE_T, rt, rd, rh),
+        _box(rx, ry, PLATE_T, rw, RELAY_LEDGE_W, RELAY_LEDGE_H),
+        _box(rx, ry + rd - RELAY_LEDGE_W, PLATE_T, rw, RELAY_LEDGE_W, RELAY_LEDGE_H),
+    ]
+    cuts += _tie(
+        rx + RELAY_TIE_FROM_LEFT, ry + rd / 2, "x", rd + 2 * rt + TIE_SLOT_W + 0.8
+    )
 
     # Spare pocket: low walls with openings for wires and one cable tie
     sx, sy = SPARE_X, SPARE_Y
