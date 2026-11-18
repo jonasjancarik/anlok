@@ -10,8 +10,9 @@ seen from the front, with the cables entering along the bottom edge.
 
 Layout, bottom to top:
 
-- bottom left: the capacitor and two facing rows of Wago connectors (GND
-  below, +12V above) with a wiring channel between them that opens to the right
+- bottom left: the capacitor and two facing rows of Wago lever connectors
+  (GND below, +12V above) with a wiring channel between them that opens to
+  the right
 - bottom right: where the three cables come in and fan out
 - middle: the relay (left) and the step-down (right)
 - top: the Pi, turned so its pin header faces the relay and the step-down,
@@ -26,8 +27,8 @@ from cadgen import build123d as bd
 from cadgen import step, stl
 
 # --- Plate -----------------------------------------------------------------
-PLATE_W = 178.0  # PLACEHOLDER: depends on the box
-PLATE_H = 162.0  # PLACEHOLDER: depends on the box
+PLATE_W = 173.0  # PLACEHOLDER: depends on the box
+PLATE_H = 164.0  # PLACEHOLDER: depends on the box
 PLATE_T = 3.0
 CORNER_R = 4.0
 MOUNT_HOLE_D = 4.5  # PLACEHOLDER: depends on how the box takes screws
@@ -38,7 +39,7 @@ POST_H = 5.0  # clearance under the Pi and the step-down for solder joints
 # --- Raspberry Pi 3/4/5 (official mechanical drawing), turned 180 degrees ----
 # USB and Ethernet face left, the pin header runs along the bottom edge with
 # pin 1 at its right end.
-PI_X, PI_Y = 80.0, 100.0
+PI_X, PI_Y = 75.0, 102.0
 PI_BOARD = (85.0, 56.0)
 PI_HOLES = ((23.5, 3.5), (81.5, 3.5), (23.5, 52.5), (81.5, 52.5))
 PI_POST_D = 6.0
@@ -46,7 +47,7 @@ PI_PILOT_D = 2.2  # M2.5 screw cutting its own thread
 
 # --- Step-down, LM2596 with display (shop listing: 65 x 35, holes 61 x 31) ---
 # Input terminals at the left end, output terminals at the right end.
-BUCK_X, BUCK_Y = 106.0, 44.0
+BUCK_X, BUCK_Y = 101.0, 44.0
 BUCK_BOARD = (65.0, 35.0)
 BUCK_HOLE_SPACING = (61.0, 31.0)
 BUCK_POST_D = 6.0
@@ -56,7 +57,7 @@ BUCK_PILOT_D = 2.6  # PLACEHOLDER: assumes 3 mm holes and M3 screws
 # The board has no mounting holes, so it rests on two ledges inside a walled
 # pocket and a cable tie over the relay body holds it down. The screw
 # terminals are at the left end and the pin header at the right end.
-RELAY_X, RELAY_Y = 52.0, 72.8  # bottom-left inner corner of the pocket
+RELAY_X, RELAY_Y = 41.0, 77.0  # bottom-left inner corner of the pocket
 RELAY_BOARD = (43.0, 18.0)
 RELAY_BOARD_T = 1.6
 RELAY_FIT = 0.4
@@ -67,34 +68,39 @@ RELAY_WALL_ABOVE_BOARD = 0.9  # low enough to stay under the terminals' wire ent
 RELAY_TIE_FROM_LEFT = 20.0  # over the middle of the relay body
 
 # --- Spare pocket: Wiegand converter or level shifter ------------------------
-SPARE_X, SPARE_Y = 6.0, 100.0
+SPARE_X, SPARE_Y = 6.0, 102.0
 SPARE_INNER = (30.0, 50.0)  # PLACEHOLDER
 SPARE_WALL_T = 1.6
 SPARE_WALL_H = 5.0
 
-# --- Wago 2273-203 push-in connectors (data sheet: 14 x 16.7 x 5.8) ----------
-# Two rows face each other across a wiring channel. Each row is one chain of
-# 3-way connectors joined by short links. The lower row has its wire entries
-# facing up, the upper row facing down.
-WAGO_BODY = (14.0, 16.7, 5.8)
-WAGO_POLE_PITCH = 4.0
+# --- Wago 221 lever connectors (data sheets: 221-415 and 221-413) -------------
+# Two rows face each other across a wiring channel. The lower row has its
+# wire entries facing up, the upper row facing down. A row with more wires
+# than one connector takes is a 5-way and a 3-way joined by one short link.
+# The levers open upwards, so nothing may cross over the connectors: they are
+# held by the fit of their pockets alone.
+WAGO_WIDTH = {3: 18.8, 5: 30.0}  # body width by number of entries
+WAGO_DEPTH = 18.8
+WAGO_HEIGHT = 8.4
+WAGO_POLE_PITCH = 5.6
 WAGO_FIT = 0.3
 WAGO_X = 33.0  # left face of both rows
 WAGO_Y = 1.6  # bottom face of the lower row's back wall
-WAGO_ROWS = (("GND", 4), ("+12V", 3))  # (label, connectors) for lower and upper row
+# (label, entries of each connector from left to right) for lower and upper row
+WAGO_ROWS = (("GND", (5, 3)), ("+12V", (5,)))
 WAGO_CHANNEL = 16.0  # between the two rows' wire entries
 WAGO_WALL_T = 1.6
-WAGO_WALL_H = 4.5
+WAGO_WALL_H = 6.0
 WAGO_BACK_T = 6.0  # thick enough to carry the engraved label on top
 WAGO_LIP_T = 0.8
-WAGO_LIP_H = 0.8
+WAGO_LIP_H = 1.0
 
 # --- Buffer capacitor, lying along X at the closed end of the channel --------
 # Its two legs reach straight into the first entry of each row.
 CAP_D = 16.0  # PLACEHOLDER
 CAP_L = 26.0  # PLACEHOLDER
 CAP_X = 6.0  # left end of the capacitor body
-CAP_Y = 32.6  # capacitor axis: the middle of the wiring channel
+CAP_Y = 34.7  # capacitor axis: the middle of the wiring channel
 CAP_LIFT = 1.5
 CAP_FIT = 0.3
 SADDLE_T = 3.0
@@ -107,16 +113,17 @@ TIE_SLOT_W = 1.6
 TIE_GROOVE_DEPTH = 1.4
 # name: (x, y, direction the wires run, distance between the two slots)
 WIRE_TIES = {
-    "bundle_west": (20.0, 66.7, "x", 7.0),
-    "bundle_left": (8.2, 82.0, "y", 8.0),
-    "fan_out": (126.0, 32.6, "x", 9.4),
-    "cable_reader": (118.0, 8.0, "y", 10.0),
-    "cable_io": (136.0, 8.0, "y", 10.0),
-    "cable_supply": (154.0, 8.0, "y", 10.0),
+    "bundle_west": (20.0, 70.7, "x", 7.0),
+    "bundle_left": (8.2, 84.0, "y", 8.0),
+    "fan_out": (122.0, 34.7, "x", 9.4),
+    "cable_reader": (113.0, 8.0, "y", 10.0),
+    "cable_io": (131.0, 8.0, "y", 10.0),
+    "cable_supply": (149.0, 8.0, "y", 10.0),
 }
 
 LABEL_SIZE = 4.0
 LABEL_DEPTH = 0.6
+CABLE_LABELS = (("cable_reader", "READER"), ("cable_io", "LOCK"), ("cable_supply", "SUPPLY"))
 
 
 def centred_holes(x0: float, y0: float, board, spacing) -> list[tuple[float, float]]:
@@ -146,45 +153,55 @@ def relay_pocket_inner() -> tuple[float, float]:
     return (RELAY_BOARD[0] + RELAY_FIT, RELAY_BOARD[1] + RELAY_FIT)
 
 
-def wago_pocket_inner() -> tuple[float, float]:
-    return (WAGO_BODY[0] + WAGO_FIT, WAGO_BODY[1] + WAGO_FIT)
+def wago_pocket_depth() -> float:
+    return WAGO_DEPTH + WAGO_FIT
 
 
-def wago_row_width(count: int) -> float:
-    inner_w, _ = wago_pocket_inner()
-    return WAGO_WALL_T + count * (inner_w + WAGO_WALL_T)
+def wago_pocket_width(entries: int) -> float:
+    return WAGO_WIDTH[entries] + WAGO_FIT
+
+
+def wago_row_width(row: int) -> float:
+    sizes = WAGO_ROWS[row][1]
+    return WAGO_WALL_T + sum(wago_pocket_width(n) + WAGO_WALL_T for n in sizes)
 
 
 def wago_faces() -> tuple[float, float]:
     """Y of the wire-entry faces of the lower and the upper row."""
-    _, inner_d = wago_pocket_inner()
-    lower = WAGO_Y + WAGO_BACK_T + inner_d
+    lower = WAGO_Y + WAGO_BACK_T + wago_pocket_depth()
     return (lower, lower + WAGO_CHANNEL)
 
 
-def wago_centre_x(index: int) -> float:
-    """X of the middle of connector number `index` in either row."""
-    inner_w, _ = wago_pocket_inner()
-    return WAGO_X + WAGO_WALL_T + inner_w / 2 + index * (inner_w + WAGO_WALL_T)
+def wago_block_top() -> float:
+    """Y of the top of the upper row's back wall."""
+    return wago_faces()[1] + wago_pocket_depth() + WAGO_BACK_T
 
 
-def wago_pole_x(index: int, pole: int) -> float:
-    """X of wire entry `pole` (0, 1 or 2) of connector number `index`."""
-    return wago_centre_x(index) + (pole - 1) * WAGO_POLE_PITCH
+def wago_pocket_x(row: int, index: int) -> float:
+    """X of the left inner side of pocket number `index` in a row."""
+    sizes = WAGO_ROWS[row][1]
+    return (
+        WAGO_X
+        + WAGO_WALL_T
+        + sum(wago_pocket_width(n) + WAGO_WALL_T for n in sizes[:index])
+    )
+
+
+def wago_centre_x(row: int, index: int) -> float:
+    """X of the middle of connector number `index` in a row."""
+    return wago_pocket_x(row, index) + wago_pocket_width(WAGO_ROWS[row][1][index]) / 2
+
+
+def wago_pole_x(row: int, index: int, pole: int) -> float:
+    """X of wire entry `pole` (counted from the left) of a connector."""
+    entries = WAGO_ROWS[row][1][index]
+    return wago_centre_x(row, index) + (pole - (entries - 1) / 2) * WAGO_POLE_PITCH
 
 
 def tie_positions() -> dict[str, tuple[float, float, str, float]]:
     """Every cable tie on the tray: the ones that hold parts and the wire ties."""
-    _, inner_d = wago_pocket_inner()
-    lower_face, upper_face = wago_faces()
-    relay_w, relay_d = relay_pocket_inner()
+    _, relay_d = relay_pocket_inner()
     ties = dict(WIRE_TIES)
-    for name, (_, count), mid_y in (
-        ("wago_lower", WAGO_ROWS[0], lower_face - inner_d / 2),
-        ("wago_upper", WAGO_ROWS[1], upper_face + inner_d / 2),
-    ):
-        width = wago_row_width(count)
-        ties[name] = (WAGO_X + width / 2, mid_y, "y", width + 2.8)
     ties["capacitor"] = (CAP_X + CAP_L / 2, CAP_Y, "x", CAP_D + 4.4)
     ties["relay"] = (
         RELAY_X + RELAY_TIE_FROM_LEFT,
@@ -199,6 +216,23 @@ def tie_positions() -> dict[str, tuple[float, float, str, float]]:
         SPARE_INNER[0] + SPARE_WALL_T,
     )
     return ties
+
+
+def plate_labels() -> list[tuple[str, float, float, float, float]]:
+    """Names engraved in the plate: (text, x, y, text size, rotation in degrees)."""
+    labels = [
+        ("RASPBERRY PI", PI_X + PI_BOARD[0] / 2, PI_Y + PI_BOARD[1] / 2, 6.0, 0.0),
+        ("5V STEP-DOWN", BUCK_X + BUCK_BOARD[0] / 2, BUCK_Y + BUCK_BOARD[1] / 2, 5.0, 0.0),
+        # right of the cable-tie groove that runs under the relay pocket
+        ("RELAY", RELAY_X + 32.0, RELAY_Y + relay_pocket_inner()[1] / 2, 5.0, 0.0),
+        # above the cable-tie groove that runs under the spare pocket
+        ("CONVERTER", SPARE_X + SPARE_INNER[0] / 2, SPARE_Y + SPARE_INNER[1] - 11.5, 3.5, 90.0),
+        ("CAPACITOR", CAP_X + CAP_L / 2, CAP_Y - SADDLE_W / 2 - 8.0, 3.5, 0.0),
+    ]
+    for tie, text in CABLE_LABELS:
+        x, y, _, _ = WIRE_TIES[tie]
+        labels.append((text, x - 9.0, y + 2.0, 3.2, 90.0))
+    return labels
 
 
 def _box(x, y, z, dx, dy, dz) -> bd.Shape:
@@ -238,33 +272,27 @@ def _tie(x, y, along, spacing) -> list[bd.Shape]:
     return cuts
 
 
-def _wago_row(label, count, face_y, entries_up) -> tuple[list[bd.Shape], list[bd.Shape]]:
+def _wago_row(row, face_y, entries_up) -> tuple[list[bd.Shape], list[bd.Shape]]:
     """Pockets for one row: a labelled back wall, dividers and a low front lip."""
-    inner_w, inner_d = wago_pocket_inner()
-    width = wago_row_width(count)
+    label, sizes = WAGO_ROWS[row]
+    depth = wago_pocket_depth()
+    width = wago_row_width(row)
     if entries_up:
-        pocket_y = face_y - inner_d
+        pocket_y = face_y - depth
         back_y = pocket_y - WAGO_BACK_T
         lip_y = face_y
     else:
         pocket_y = face_y
-        back_y = face_y + inner_d
+        back_y = face_y + depth
         lip_y = face_y - WAGO_LIP_T
     adds = [
         _box(WAGO_X, back_y, PLATE_T, width, WAGO_BACK_T, WAGO_WALL_H),
         _box(WAGO_X, lip_y, PLATE_T, width, WAGO_LIP_T, WAGO_LIP_H),
+        _box(WAGO_X, pocket_y, PLATE_T, WAGO_WALL_T, depth, WAGO_WALL_H),
     ]
-    for i in range(count + 1):
-        adds.append(
-            _box(
-                WAGO_X + i * (inner_w + WAGO_WALL_T),
-                pocket_y,
-                PLATE_T,
-                WAGO_WALL_T,
-                inner_d,
-                WAGO_WALL_H,
-            )
-        )
+    for index, entries in enumerate(sizes):
+        divider_x = wago_pocket_x(row, index) + wago_pocket_width(entries)
+        adds.append(_box(divider_x, pocket_y, PLATE_T, WAGO_WALL_T, depth, WAGO_WALL_H))
     sketch = bd.Text(label, font_size=LABEL_SIZE, align=(bd.Align.CENTER, bd.Align.CENTER))
     wall_top = PLATE_T + WAGO_WALL_H
     cuts = [
@@ -344,17 +372,23 @@ def tray_shape() -> bd.Shape:
 
     # Wago rows
     lower_face, upper_face = wago_faces()
-    for (label, count), face_y, entries_up in (
-        (WAGO_ROWS[0], lower_face, True),
-        (WAGO_ROWS[1], upper_face, False),
-    ):
-        row_adds, row_cuts = _wago_row(label, count, face_y, entries_up)
+    for row, face_y, entries_up in ((0, lower_face, True), (1, upper_face, False)):
+        row_adds, row_cuts = _wago_row(row, face_y, entries_up)
         adds += row_adds
         cuts += row_cuts
 
     # Cable-tie slots
     for x, y, along, spacing in tie_positions().values():
         cuts += _tie(x, y, along, spacing)
+
+    # Names engraved in the plate: under each part, and beside each cable entry
+    for text, x, y, size, turn in plate_labels():
+        sketch = bd.Text(text, font_size=size, align=(bd.Align.CENTER, bd.Align.CENTER))
+        cuts.append(
+            bd.Pos(x, y, PLATE_T - LABEL_DEPTH)
+            * bd.Rot(0, 0, turn)
+            * bd.extrude(sketch, LABEL_DEPTH + 1)
+        )
 
     body = plate + adds
     body = body - cuts
