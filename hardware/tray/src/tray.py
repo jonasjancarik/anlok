@@ -1,7 +1,8 @@
 """Mounting tray for the door controller box.
 
 One flat plate that carries every part inside the box: the Raspberry Pi, the
-5V step-down, the relay module, the lock's radio module, the 12V buffer
+5V step-down, the USB power module, the relay module, the lock's radio
+module, the 12V buffer
 capacitor, the Wago connectors for +12V and GND, and a spare pocket for the
 Wiegand converter or a level shifter. Cable-tie slots hold the parts and the wiring in place.
 
@@ -16,8 +17,9 @@ Layout, bottom to top:
 - bottom middle: where the three cables come in and fan out
 - bottom right: the lock's radio module, its terminal strip facing up
 - middle: the relay (left) and the step-down (right)
-- top: the Pi, turned so its pin header faces the relay and the step-down,
-  and the spare pocket to its left
+- top: the Pi, turned so its pin header faces the relay and the step-down;
+  to its left the USB power module, its USB port at the top edge so the
+  cable can leave through the top of the box, and the spare pocket
 
 Sizes marked PLACEHOLDER are guesses until the real parts are measured.
 """
@@ -28,7 +30,7 @@ from cadgen import build123d as bd
 from cadgen import step, stl
 
 # --- Plate -----------------------------------------------------------------
-PLATE_W = 176.0  # PLACEHOLDER: depends on the box
+PLATE_W = 187.0  # PLACEHOLDER: depends on the box
 PLATE_H = 174.0  # PLACEHOLDER: depends on the box
 PLATE_T = 3.0
 CORNER_R = 4.0
@@ -40,7 +42,7 @@ POST_H = 5.0  # clearance under the Pi and the step-down for solder joints
 # --- Raspberry Pi 3/4/5 (official mechanical drawing), turned 180 degrees ----
 # USB and Ethernet face left, the pin header runs along the bottom edge with
 # pin 1 at its right end.
-PI_X, PI_Y = 75.0, 112.0
+PI_X, PI_Y = 86.0, 112.0
 PI_BOARD = (85.0, 56.0)
 PI_HOLES = ((23.5, 3.5), (81.5, 3.5), (23.5, 52.5), (81.5, 52.5))
 PI_POST_D = 6.0
@@ -48,7 +50,7 @@ PI_PILOT_D = 2.2  # M2.5 screw cutting its own thread
 
 # --- Step-down, LM2596 with display (shop listing: 65 x 35, holes 61 x 31) ---
 # Input terminals at the left end, output terminals at the right end.
-BUCK_X, BUCK_Y = 101.0, 68.0
+BUCK_X, BUCK_Y = 112.0, 68.0
 BUCK_BOARD = (65.0, 35.0)
 BUCK_HOLE_SPACING = (61.0, 31.0)
 BUCK_POST_D = 6.0
@@ -58,7 +60,7 @@ BUCK_PILOT_D = 2.6  # PLACEHOLDER: assumes 3 mm holes and M3 screws
 # The board has no mounting holes, so it rests on two ledges inside a walled
 # pocket and a cable tie over the relay body holds it down. The screw
 # terminals are at the left end and the pin header at the right end.
-RELAY_X, RELAY_Y = 41.0, 77.0  # bottom-left inner corner of the pocket
+RELAY_X, RELAY_Y = 41.0, 81.0  # bottom-left inner corner of the pocket
 RELAY_BOARD = (43.0, 18.0)
 RELAY_BOARD_T = 1.6
 RELAY_FIT = 0.4
@@ -72,12 +74,26 @@ RELAY_TIE_FROM_LEFT = 20.0  # over the middle of the relay body
 # It sits in a walled pocket, turned so its terminal strip runs along the top
 # edge. Turned that way the terminals read OUT, IN 2, IN 1, DC from left to
 # right. A cable tie across its lower half holds it down.
-MODULE_X, MODULE_Y = 123.0, 10.6  # bottom-left inner corner of the pocket
+MODULE_X, MODULE_Y = 134.0, 10.6  # bottom-left inner corner of the pocket
 MODULE_BODY = (46.0, 46.0, 20.0)
 MODULE_FIT = 0.4
 MODULE_WALL_T = 1.6
 MODULE_WALL_H = 5.0
 MODULE_TIE_FROM_BOTTOM = 9.4
+
+# --- USB power module, 12V to 5V with a USB-A port (shop listing: 43 x 21 x 14)
+# It stands upright in a pocket that is open at the plate's top edge, with its
+# USB port at that edge and its 12V input terminals at the bottom. The board
+# has no mounting holes: it rests on two ledges and a cable tie holds it down.
+USB_X, USB_Y = 43.0, 130.6  # bottom-left inner corner of the pocket
+USB_BOARD = (21.0, 43.0)
+USB_BOARD_T = 1.6
+USB_FIT = 0.4
+USB_WALL_T = 1.6
+USB_LEDGE_W = 1.2
+USB_LEDGE_H = 2.5
+USB_WALL_ABOVE_BOARD = 0.9
+USB_TIE_FROM_BOTTOM = 21.0
 
 # --- Spare pocket: Wiegand converter or level shifter ------------------------
 SPARE_X, SPARE_Y = 6.0, 102.0
@@ -87,8 +103,8 @@ SPARE_WALL_H = 5.0
 
 # --- Wago 221 lever connectors (data sheets: 221-415 and 221-413) -------------
 # Two rows face each other across a wiring channel. The lower row has its
-# wire entries facing up, the upper row facing down. A row with more wires
-# than one connector takes is a 5-way and a 3-way joined by one short link.
+# wire entries facing up, the upper row facing down. Each row is two
+# connectors joined by one short link.
 # The levers open upwards, so nothing may cross over the connectors: they are
 # held by the fit of their pockets alone.
 WAGO_WIDTH = {3: 18.8, 5: 30.0}  # body width by number of entries
@@ -99,8 +115,8 @@ WAGO_FIT = 0.3
 WAGO_X = 33.0  # left face of both rows
 WAGO_Y = 1.6  # bottom face of the lower row's back wall
 # (label, entries of each connector from left to right) for lower and upper row
-WAGO_ROWS = (("GND", (5, 3)), ("+12V", (5,)))
-WAGO_CHANNEL = 16.0  # between the two rows' wire entries
+WAGO_ROWS = (("GND", (5, 5)), ("+12V", (5, 3)))
+WAGO_CHANNEL = 20.0  # between the two rows' wire entries: three wire lanes each
 WAGO_WALL_T = 1.6
 WAGO_WALL_H = 6.0
 WAGO_BACK_T = 6.0  # thick enough to carry the engraved label on top
@@ -112,7 +128,7 @@ WAGO_LIP_H = 1.0
 CAP_D = 16.0  # PLACEHOLDER
 CAP_L = 26.0  # PLACEHOLDER
 CAP_X = 6.0  # left end of the capacitor body
-CAP_Y = 34.7  # capacitor axis: the middle of the wiring channel
+CAP_Y = 36.7  # capacitor axis: the middle of the wiring channel
 CAP_LIFT = 1.5
 CAP_FIT = 0.3
 SADDLE_T = 3.0
@@ -125,12 +141,12 @@ TIE_SLOT_W = 1.6
 TIE_GROOVE_DEPTH = 1.4
 # name: (x, y, direction the wires run, distance between the two slots)
 WIRE_TIES = {
-    "bundle_west": (20.0, 70.7, "x", 7.0),
-    "bundle_left": (8.2, 84.0, "y", 8.0),
-    "fan_out": (109.5, 34.7, "x", 9.4),
-    "cable_reader": (93.0, 8.0, "y", 8.0),
-    "cable_supply": (104.0, 8.0, "y", 8.0),
-    "cable_intercom": (115.0, 8.0, "y", 8.0),
+    "bundle_west": (20.0, 74.7, "x", 7.0),
+    "bundle_left": (8.2, 88.0, "y", 8.0),
+    "fan_out": (120.5, 36.7, "x", 13.4),
+    "cable_reader": (104.0, 8.0, "y", 8.0),
+    "cable_supply": (115.0, 8.0, "y", 8.0),
+    "cable_intercom": (126.0, 8.0, "y", 8.0),
 }
 
 LABEL_SIZE = 4.0
@@ -231,6 +247,13 @@ def tie_positions() -> dict[str, tuple[float, float, str, float]]:
         "y",
         module_w + 2 * MODULE_WALL_T + 2.4,
     )
+    usb_w = USB_BOARD[0] + USB_FIT
+    ties["usb"] = (
+        USB_X + usb_w / 2,
+        USB_Y + USB_TIE_FROM_BOTTOM,
+        "y",
+        usb_w + 2 * USB_WALL_T + 2.4,
+    )
     ties["spare"] = (
         SPARE_X + SPARE_INNER[0] / 2,
         SPARE_Y + SPARE_INNER[1] / 2,
@@ -250,6 +273,8 @@ def plate_labels() -> list[tuple[str, float, float, float, float]]:
         # above the cable-tie groove that runs under the spare pocket
         ("CONVERTER", SPARE_X + SPARE_INNER[0] / 2, SPARE_Y + SPARE_INNER[1] - 11.5, 3.5, 90.0),
         ("CAPACITOR", CAP_X + CAP_L / 2, CAP_Y - SADDLE_W / 2 - 8.0, 3.5, 0.0),
+        # above the cable-tie groove that runs under the USB module's pocket
+        ("USB POWER", USB_X + (USB_BOARD[0] + USB_FIT) / 2, USB_Y + 33.0, 3.0, 90.0),
         # above the cable-tie groove that runs under the module's pocket
         (
             "LOCK MODULE",
@@ -375,6 +400,20 @@ def tray_shape() -> bd.Shape:
         _box(mx - mt, my + md, PLATE_T, mw + 2 * mt, mt, mh),
         _box(mx - mt, my, PLATE_T, mt, md, mh),
         _box(mx + mw, my, PLATE_T, mt, md, mh),
+    ]
+
+    # USB power module pocket: open at the plate's top edge, two ledges for the board
+    ux, uy = USB_X, USB_Y
+    uw = USB_BOARD[0] + USB_FIT
+    ut = USB_WALL_T
+    uh = USB_LEDGE_H + USB_BOARD_T + USB_WALL_ABOVE_BOARD
+    u_len = PLATE_H - uy
+    adds += [
+        _box(ux - ut, uy - ut, PLATE_T, uw + 2 * ut, ut, uh),
+        _box(ux - ut, uy, PLATE_T, ut, u_len, uh),
+        _box(ux + uw, uy, PLATE_T, ut, u_len, uh),
+        _box(ux, uy, PLATE_T, USB_LEDGE_W, u_len, USB_LEDGE_H),
+        _box(ux + uw - USB_LEDGE_W, uy, PLATE_T, USB_LEDGE_W, u_len, USB_LEDGE_H),
     ]
 
     # Spare pocket: low walls with openings for wires and one cable tie

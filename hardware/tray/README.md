@@ -10,9 +10,10 @@ Seen from the front, with the three cables coming in along the bottom edge:
 - **Bottom middle:** the reader, supply and intercom cables come in here, each held by a cable tie, and their wires fan out into the channel.
 - **Bottom right:** the lock's radio module (SÜDMETALL ÜLock I/O module, 46 × 46 × 20 mm) in a walled pocket, turned so its terminal strip runs along the top edge, which puts the DC terminals at the right-hand end. A cable tie across its lower half holds it down. It sends the unlock command to the lock by radio, so no cable runs from the box to the lock.
 - **Middle:** the relay module in a walled pocket (it has no mounting holes, so a cable tie over the relay holds it down) and the 5V step-down on four posts.
-- **Top:** the Raspberry Pi (3, 4 or 5) on four posts, turned so its pin header faces the relay and the step-down. That keeps the jumper wires to the relay about 10 cm long. To its left is a spare pocket for the Wiegand to USB converter or a level shifter.
+- **Top:** the Raspberry Pi (3, 4 or 5) on four posts, turned so its pin header faces the relay and the step-down. That keeps the jumper wires to the relay about 12 cm long.
+- **Top left:** the USB power module (12V to 5V with a USB-A port, 43 × 21 × 14 mm) standing upright in a pocket that is open at the plate's top edge. Its USB port sits at that edge, so the USB cable leaves straight through the hole in the top of the box. Beside it is a spare pocket for the Wiegand to USB converter or a level shifter.
 
-Cable-tie slots hold the capacitor, the relay, the lock module and the converter, and tie down the wire bundles along their routes.
+Cable-tie slots hold the capacitor, the relay, the lock module, the USB power module and the converter, and tie down the wire bundles along their routes.
 
 The name of each part is engraved in the plate where the part sits, so the bare tray shows what goes where.
 
@@ -22,14 +23,14 @@ The tray is drawn for the WAGO 221 lever connectors, which take both solid and s
 
 | Row | Wires that meet there | Connectors |
 | --- | --- | --- |
-| `+12V` | supply, step-down, lock module, reader, capacitor | one 221-415 (5-way) |
-| `GND` | supply, step-down, lock module, reader, capacitor, converter | one 221-415 and one 221-413 (3-way), joined by a short link |
+| `+12V` | supply, step-down, USB power module, lock module, reader, capacitor | one 221-415 (5-way) and one 221-413 (3-way), joined by a short link |
+| `GND` | supply, step-down, USB power module, lock module, reader, capacitor, converter | two 221-415 (5-way), joined by a short link, with one entry spare |
 
 The levers open upwards, so nothing crosses over the connectors. They are held by the fit of their pockets and a low lip under the wire entries. The connector sizes and the make-up of each row are set by `WAGO_WIDTH` and `WAGO_ROWS` in [src/tray.py](src/tray.py).
 
 ## Status
 
-First draft. The Pi dimensions come from the official drawing, the Wago and lock module dimensions from their manufacturers' data, and the step-down and relay dimensions from their shop listings. Everything marked `PLACEHOLDER` in [src/tray.py](src/tray.py) is a guess and needs a real measurement before printing: the plate size, the capacitor, the spare pocket and the mounting holes. On the lock module, which terminal of each pair is plus and which is minus is assumed; it only affects how the wires are drawn in the preview.
+First draft. The Pi dimensions come from the official drawing, the Wago and lock module dimensions from their manufacturers' data, and the step-down, USB power module and relay dimensions from their shop listings. Everything marked `PLACEHOLDER` in [src/tray.py](src/tray.py) is a guess and needs a real measurement before printing: the plate size, the capacitor, the spare pocket and the mounting holes. Two details only affect how wires are drawn in the preview: on the lock module, which terminal of each pair is plus and which is minus, and on the USB power module, which side of its input end carries the screw terminals.
 
 ## Build
 
@@ -50,4 +51,4 @@ The preview shows where things go and how the wires can be routed without crossi
 
 ## Printing
 
-Print flat, plate side down, with no supports. PETG or ASA is a better choice than PLA for a box that stays powered. The posts take M2.5 (Pi) and M3 (step-down) screws that cut their own thread into the pilot holes.
+Print flat, plate side down, with no supports. PETG or ASA is a better choice than PLA for a box that stays powered. The capacitor needs legs of about 24 mm to reach the first Wago entries. The posts take M2.5 (Pi) and M3 (step-down) screws that cut their own thread into the pilot holes.
