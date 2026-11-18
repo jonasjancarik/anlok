@@ -35,8 +35,16 @@ PLATE_H = 174.0  # PLACEHOLDER: depends on the box
 PLATE_T = 3.0
 CORNER_R = 4.0
 MOUNT_HOLE_D = 4.5  # for the screws that fix the plate to the wall or box
-# Kept out of the corners, which the printed case uses for its lid screws
-MOUNT_HOLES = ((16.0, 6.0), (170.0, 4.5), (16.0, 169.0), (176.0, 160.0))
+MOUNT_HEAD_D = 8.5  # the wide end of a keyhole lets a screw head through
+MOUNT_KEYHOLE_DROP = 7.0
+# (x, y, keyhole). The two upper holes are keyholes: drive their screws into
+# the wall first, hang the plate on them, then fix it with the two lower screws.
+MOUNT_HOLES = (
+    (16.0, 6.0, False),
+    (170.0, 4.5, False),
+    (16.0, 169.0, True),
+    (176.0, 160.0, True),
+)
 
 POST_H = 5.0  # clearance under the Pi and the step-down for solder joints
 
@@ -173,7 +181,7 @@ def buck_hole_centres() -> list[tuple[float, float]]:
 
 
 def mount_hole_centres() -> list[tuple[float, float]]:
-    return list(MOUNT_HOLES)
+    return [(x, y) for x, y, _ in MOUNT_HOLES]
 
 
 def usb_port_x() -> float:
@@ -377,9 +385,21 @@ def tray_shape(plate=None, extra_adds=(), extra_cuts=(), label="tray") -> bd.Sha
     cuts: list[bd.Shape] = list(extra_cuts)
     post_top = PLATE_T + POST_H
 
-    # Box mounting holes
-    for mx, my in mount_hole_centres():
+    # Wall-fixing holes; a keyhole has its wide end below the screw's final place
+    for mx, my, keyhole in MOUNT_HOLES:
         cuts.append(_hole(mx, my, MOUNT_HOLE_D, PLATE_T))
+        if keyhole:
+            cuts.append(_hole(mx, my - MOUNT_KEYHOLE_DROP, MOUNT_HEAD_D, PLATE_T))
+            cuts.append(
+                _box(
+                    mx - MOUNT_HOLE_D / 2,
+                    my - MOUNT_KEYHOLE_DROP,
+                    -1,
+                    MOUNT_HOLE_D,
+                    MOUNT_KEYHOLE_DROP,
+                    PLATE_T + 2,
+                )
+            )
 
     # Board posts
     boards = (

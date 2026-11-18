@@ -62,9 +62,11 @@ RELAY_TERMINAL_Z = RELAY_TOP + 4.5
 MODULE_BX = t.MODULE_X + t.MODULE_FIT / 2
 MODULE_BY = t.MODULE_Y + t.MODULE_FIT / 2
 MODULE_TOP_Y = MODULE_BY + t.MODULE_BODY[1]
-MODULE_TERMINAL_Z = t.PLATE_T + 7.5
-# Left to right with the module turned so its terminal strip is at the top
-MODULE_TERMINALS = ("OUT", "OUT", "OUT", "OUT", "IN2-", "IN2+", "IN1-", "IN1+", "DC-", "DC+")
+MODULE_TERMINAL_Z = t.PLATE_T + 13.0
+MODULE_TERMINAL_PITCH = 2.5
+# Left to right with the module turned so its terminal strip is at the top.
+# The module itself is printed DC + -, IN 1, IN 2, OUT 1, OUT 2, two terminals each.
+MODULE_TERMINALS = ("OUT2", "OUT2", "OUT1", "OUT1", "IN2", "IN2", "IN1", "IN1", "DC-", "DC+")
 # Four lanes above the module, where its wires line up before dropping in.
 # The further right a terminal is, the further from the module its lane.
 MOD_1 = t.MODULE_Y + t.module_pocket_inner()[1] + t.MODULE_WALL_T + 1.6
@@ -223,17 +225,96 @@ def _to_step_down(x, lane_y, terminal_y):
 
 
 def _module_terminal_x(number: int) -> float:
-    return MODULE_BX + 4.0 + 4.2 * number
+    return MODULE_BX + 10.75 + MODULE_TERMINAL_PITCH * number
 
 
 def _to_module(number, lane_y, lane_z):
-    """End of a wire: along a lane above the lock module, then down into a terminal."""
+    """End of a wire: along a lane above the lock module, then over its low shelf into a terminal."""
     x = _module_terminal_x(number)
     return [
         (x, lane_y, lane_z),
-        (x, MODULE_TOP_Y + 2.4, MODULE_TERMINAL_Z),
-        (x, MODULE_TOP_Y - 3.0, MODULE_TERMINAL_Z),
+        (x, MODULE_TOP_Y - 2.0, MODULE_TERMINAL_Z),
+        (x, MODULE_BY + 31.0, MODULE_TERMINAL_Z),
     ]
+
+
+def _lock_module(colours) -> bd.Shape:
+    """The lock's radio module, drawn from the manufacturer's photo.
+
+    A clear housing with cut-off corners: a tall half that carries the label, a
+    low shelf, and a ten-way terminal block set back from the shelf's edge with
+    its wire entries facing that edge. A fixing ear sits at one corner and a
+    short wire antenna leaves from the tall half. It is built the way the
+    manufacturer shows it, terminals at the bottom, then turned 180 degrees.
+    """
+    clear, dark, white, ink, antenna_blue = colours
+    size = t.MODULE_BODY[0]
+    low, high = 6.0, 9.0  # corner cut-offs at the terminal end and at the label end
+    shelf_h, body_h = 9.0, t.MODULE_BODY[2]
+
+    def turned(shape, label, colour):
+        placed = (
+            bd.Pos(MODULE_BX + size, MODULE_BY + size, t.PLATE_T) * bd.Rot(0, 0, 180) * shape
+        )
+        placed.label = label
+        placed.color = colour
+        return placed
+
+    def box(x, y, z, dx, dy, dz):
+        return bd.Pos(x, y, z) * bd.Box(dx, dy, dz, align=(bd.Align.MIN, bd.Align.MIN, bd.Align.MIN))
+
+    shelf = bd.extrude(
+        bd.Polygon(
+            (low, 0), (size - low, 0), (size, low), (size, size - high),
+            (size - high, size), (high, size), (0, size - high), (0, low),
+            align=None,
+        ),
+        shelf_h,
+    )
+    tall = bd.Pos(0, 0, shelf_h) * bd.extrude(
+        bd.Polygon(
+            (0, 22), (size, 22), (size, size - high), (size - high, size),
+            (high, size), (0, size - high),
+            align=None,
+        ),
+        body_h - shelf_h,
+    )
+    ear = bd.Pos(size - 3.0, 3.0, 0) * bd.Cylinder(
+        4.0, 3.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)
+    ) - bd.Pos(size - 3.0, 3.0, -1) * bd.Cylinder(
+        1.6, 5.0, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)
+    )
+    name = bd.Pos(size / 2, 34.5, body_h + 0.2) * bd.extrude(
+        bd.Text("SM-UBOX-00", font_size=3.0, align=(bd.Align.CENTER, bd.Align.CENTER)), 0.25
+    )
+    marks = bd.Pos(size / 2, 28.5, body_h + 0.2) * bd.extrude(
+        bd.Text("DC   IN   OUT", font_size=2.6, align=(bd.Align.CENTER, bd.Align.CENTER)), 0.25
+    )
+    parts = [
+        turned(shelf, "lock_module_shelf", clear),
+        turned(tall, "lock_module_housing", clear),
+        turned(ear, "lock_module_fixing_ear", clear),
+        turned(box(11.5, 12.0, shelf_h, 26.0, 10.0, 8.0), "lock_module_terminal_block", dark),
+        turned(box(12.0, 18.5, shelf_h + 8.0, 25.0, 2.5, 0.8), "lock_module_terminal_tabs", white),
+        turned(box(3.0, 25.0, body_h, 40.0, 14.0, 0.2), "lock_module_label", white),
+        turned(name, "lock_module_label_name", ink),
+        turned(marks, "lock_module_label_marks", ink),
+    ]
+
+    def at(x, y, z):
+        return (MODULE_BX + size - x, MODULE_BY + size - y, t.PLATE_T + z)
+
+    parts.append(_wire("lock_module_antenna", antenna_blue, 1.2, [
+        at(7.0, 40.0, body_h - 2.0),
+        at(7.0, 42.0, body_h + 2.5),
+        at(30.0, 45.0, body_h + 2.5),
+        at(51.0, 38.0, body_h + 1.0),
+    ], radius=3.0))
+    tip = bd.Pos(*at(51.0, 38.0, body_h + 1.0)) * bd.Sphere(1.4)
+    tip.label = "lock_module_antenna_tip"
+    tip.color = ink
+    parts.append(tip)
+    return _group("lock_module", parts)
 
 
 def _to_usb_module(turn_x, lane_y, terminal_x):
@@ -343,14 +424,8 @@ def fitted_parts() -> list[bd.Shape]:
     )
 
     mod_w, mod_d, mod_h = t.MODULE_BODY
-    module = _group(
-        "lock_module",
-        [
-            _box(MODULE_BX, MODULE_BY, plate_top, mod_w, mod_d - 8.0, mod_h,
-                 "lock_module_body", srgb("#D5D9DD")),
-            _box(MODULE_BX, MODULE_TOP_Y - 8.0, plate_top, mod_w, 8.0, 10.5,
-                 "lock_module_terminals", black),
-        ],
+    module = _lock_module(
+        (srgb("#DCE6EE", 0.5), srgb("#3A3F45"), white, ink, srgb("#2456B8"))
     )
 
     usb_w, usb_l = t.USB_BOARD
@@ -512,7 +587,7 @@ def fitted_parts() -> list[bd.Shape]:
     com_y, no_y = RELAY_BY + 9.0, RELAY_BY + 14.0
     com_west, no_west = t.RELAY_X - 6.0, t.RELAY_X - 7.7
     com_turn, no_turn = t.BUCK_X - 6.6, t.BUCK_X - 8.3
-    w.append(_wire("Wire - relay COM to lock module IN1+", relay_blue, 1.4, [
+    w.append(_wire("Wire - relay COM to lock module IN 1 (right terminal)", relay_blue, 1.4, [
         (RELAY_BX + 5.0, com_y, RELAY_TERMINAL_Z),
         (com_west, com_y, RELAY_TERMINAL_Z),
         (com_west, com_y - 8.0, Z_B),
@@ -520,7 +595,7 @@ def fitted_parts() -> list[bd.Shape]:
         (com_turn, GAP_3, Z_B),
         (com_turn, MOD_2, Z_B),
     ] + _to_module(7, MOD_2, Z_B)))
-    w.append(_wire("Wire - relay NO to lock module IN1-", relay_violet, 1.4, [
+    w.append(_wire("Wire - relay NO to lock module IN 1 (left terminal)", relay_violet, 1.4, [
         (RELAY_BX + 5.0, no_y, RELAY_TERMINAL_Z),
         (no_west, no_y, RELAY_TERMINAL_Z),
         (no_west, no_y - 8.0, Z_B),
@@ -530,12 +605,12 @@ def fitted_parts() -> list[bd.Shape]:
     ] + _to_module(6, MOD_2, Z_A)))
 
     # Intercom door button to the lock module's second input
-    w.append(_wire("Wire - intercom door button to lock module IN2-", brown, 1.4, [
+    w.append(_wire("Wire - intercom door button to lock module IN 2 (left terminal)", brown, 1.4, [
         (CABLE_INTERCOM_X - 0.5, CABLE_END_Y - 2.5, Z_CABLE),
         (CABLE_INTERCOM_X - 0.9, 19.0, Z_D),
         (CABLE_INTERCOM_X - 0.9, MOD_1, Z_D),
     ] + _to_module(4, MOD_1, Z_D)))
-    w.append(_wire("Wire - intercom door button to lock module IN2+", yellow, 1.4, [
+    w.append(_wire("Wire - intercom door button to lock module IN 2 (right terminal)", yellow, 1.4, [
         (CABLE_INTERCOM_X + 0.5, CABLE_END_Y - 2.5, Z_CABLE),
         (CABLE_INTERCOM_X + 0.9, 19.0, Z_D),
         (CABLE_INTERCOM_X + 0.9, MOD_1 - 2.6, Z_D),
@@ -651,14 +726,14 @@ def fitted_parts() -> list[bd.Shape]:
         _label("READER", CABLE_READER_X, -20.0, plate_top + 6.5, 3.4, white, 90.0),
         _label("12V SUPPLY", CABLE_SUPPLY_X, -20.0, plate_top + 6.5, 3.4, white, 90.0),
         _label("INTERCOM", CABLE_INTERCOM_X, -20.0, plate_top + 6.5, 3.4, white, 90.0),
-        _label("LOCK MODULE", MODULE_BX + mod_w / 2, MODULE_BY + 19.0, plate_top + mod_h, 4.2, ink),
+        _label("LOCK MODULE", MODULE_BX + mod_w / 2, MODULE_BY + 4.0, plate_top + mod_h, 3.4, ink),
         _label("USB POWER", USB_BX + 16.0, USB_BY + 6.5, USB_TOP + 11.0, 1.9, white, 90.0),
         _label("12V IN", USB_BX + 5.8, USB_BY + 4.2, USB_TOP + 10.0, 1.9, white, 0.0),
         _label("USB OUT", usb_port_x, USB_BY + usb_l - 7.0, USB_TOP + 7.0, 2.0, ink, 90.0),
     ]
     for number, text in enumerate(MODULE_TERMINALS):
         labels.append(_label(
-            text, _module_terminal_x(number), MODULE_TOP_Y - 4.0, plate_top + 10.5, 1.9, white, 90.0,
+            text, _module_terminal_x(number), MODULE_BY + 28.5, plate_top + 17.0, 1.5, white, 90.0,
             f"label lock module terminal {number + 1} {text}",
         ))
     # What goes into each Wago entry, written on its lever

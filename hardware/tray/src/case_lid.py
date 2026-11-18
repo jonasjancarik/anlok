@@ -1,4 +1,4 @@
-"""The printed case's lid. Print it upside down, outer face on the bed."""
+"""The printed case's sliding lid. Print it as modelled, wide face on the bed."""
 
 from cadgen import step, stl
 
