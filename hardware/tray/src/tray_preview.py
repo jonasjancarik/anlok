@@ -275,8 +275,8 @@ def _wago(row, index, colours) -> bd.Shape:
     return _group(name, parts)
 
 
-@step(out="../STEP/tray_preview.step")
-def tray_preview():
+def fitted_parts() -> list[bd.Shape]:
+    """Everything that goes on the tray: parts, cables, wires, labels, screws, ties."""
     plate_top = t.PLATE_T
     board_z = plate_top + t.POST_H
 
@@ -299,10 +299,6 @@ def tray_preview():
     data_teal = srgb("#12A5A5")
     white = srgb("#FFFFFF")
     ink = srgb("#1B1B1B")
-
-    base = tray()
-    base.label = "tray"
-    base.color = srgb("#F4F4F1")
 
     # --- Parts ---------------------------------------------------------------
     # Raspberry Pi 3B, turned 180 degrees: Ethernet at the top, USB below it
@@ -705,21 +701,26 @@ def tray_preview():
     }
     ties = [_tie(name, top, black) for name, top in tie_tops.items()]
 
-    return bd.Compound(
-        children=[
-            base, pi, buck, relay, module, usb_module, converter, capacitor,
-            _group("wago_connectors", wagos),
-            *cables,
-            *w,
-            _group("labels", labels),
-            _group("jumper_housings", housings),
-            converter_lead,
-            power_lead,
-            _group("screws", screws),
-            _group("cable_ties", ties),
-        ],
-        label="tray_preview",
-    )
+    return [
+        pi, buck, relay, module, usb_module, converter, capacitor,
+        _group("wago_connectors", wagos),
+        *cables,
+        *w,
+        _group("labels", labels),
+        _group("jumper_housings", housings),
+        converter_lead,
+        power_lead,
+        _group("screws", screws),
+        _group("cable_ties", ties),
+    ]
+
+
+@step(out="../STEP/tray_preview.step")
+def tray_preview():
+    base = tray()
+    base.label = "tray"
+    base.color = srgb("#F4F4F1")
+    return bd.Compound(children=[base, *fitted_parts()], label="tray_preview")
 
 
 if __name__ == "__main__":

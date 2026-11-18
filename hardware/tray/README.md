@@ -1,6 +1,6 @@
-# Mounting tray for the door controller box
+# Printed case and mounting tray for the door controller
 
-A 3D-printable plate that holds every part inside the box and keeps the wiring in fixed routes. It goes with the wiring described in [services/access-api/README.md](../../services/access-api/README.md#wiring).
+A 3D-printable case for the door controller. Its floor is a tray that holds every part and keeps the wiring in fixed routes. The tray can also be printed on its own, to go inside a bought box. It goes with the wiring described in [services/access-api/README.md](../../services/access-api/README.md#wiring).
 
 ## Layout
 
@@ -28,27 +28,42 @@ The tray is drawn for the WAGO 221 lever connectors, which take both solid and s
 
 The levers open upwards, so nothing crosses over the connectors. They are held by the fit of their pockets and a low lip under the wire entries. The connector sizes and the make-up of each row are set by `WAGO_WIDTH` and `WAGO_ROWS` in [src/tray.py](src/tray.py).
 
+## The case
+
+The base is the tray with walls around it, and a lid closes it. Outside it measures 191.8 × 178.8 mm and 39.4 mm deep, with 34 mm of clear height above the tray for the Pi's jumper wires.
+
+- **Cable entries:** three 8 mm holes in the bottom wall, in line with the cable ties, for the reader, supply and intercom cables. Thread each cable through before connecting its wires.
+- **USB exit:** a window in the top wall in front of the USB power module's port, large enough for a plug's moulded grip. The wall also keeps the module from sliding out of its pocket.
+- **Ventilation:** rows of slots in the bottom and top walls, so warm air rises through. The parts give off about 5 W, so the slots are a margin rather than a need.
+- **Lid:** a flat lid with a rim that drops inside the walls, held by four M3 screws into posts in the corners.
+- **Fixing to the wall:** four screw holes through the floor, kept clear of the corner posts.
+
+The case is meant for indoor use on the secure side of the door. Whoever can open it can bridge the relay contacts and unlock the door.
+
 ## Status
 
-First draft. The Pi dimensions come from the official drawing, the Wago and lock module dimensions from their manufacturers' data, and the step-down, USB power module and relay dimensions from their shop listings. Everything marked `PLACEHOLDER` in [src/tray.py](src/tray.py) is a guess and needs a real measurement before printing: the plate size, the capacitor, the spare pocket and the mounting holes. Two details only affect how wires are drawn in the preview: on the lock module, which terminal of each pair is plus and which is minus, and on the USB power module, which side of its input end carries the screw terminals.
+First draft. The Pi dimensions come from the official drawing, the Wago and lock module dimensions from their manufacturers' data, and the step-down, USB power module and relay dimensions from their shop listings. Everything marked `PLACEHOLDER` in [src/tray.py](src/tray.py) is a guess and needs a real measurement before printing: the capacitor and the spare pocket. The plate size and mounting holes only matter if the tray goes into a bought box. Two details only affect how wires are drawn in the preview: on the lock module, which terminal of each pair is plus and which is minus, and on the USB power module, which side of its input end carries the screw terminals.
 
 ## Build
 
 The models are Python scripts for [cadgen](https://github.com/earthtojake/text-to-cad), run through `uv`:
 
 ```bash
-uvx --no-config --managed-python --python 3.13 --from cadgen==0.7.21 python src/tray_preview.py
+uvx --no-config --managed-python --python 3.13 --from cadgen==0.7.21 python src/case_preview.py
 ```
 
 | Script | Output | Purpose |
 | --- | --- | --- |
-| `src/tray.py` | `STEP/tray.step`, `STL/tray.stl` | The part to print |
+| `src/case_base.py` | `STEP/case_base.step`, `STL/case_base.stl` | The case's base: print this |
+| `src/case_lid.py` | `STEP/case_lid.step`, `STL/case_lid.stl` | The case's lid: print this |
+| `src/case_preview.py` | `STEP/case_preview.step` | The case fitted out, with the lid drawn lifted |
+| `src/tray.py` | `STEP/tray.step`, `STL/tray.stl` | The tray alone, for use inside a bought box |
 | `src/tray_preview.py` | `STEP/tray_preview.step` | The tray fitted out with stand-in parts, every wire from the wiring diagram, screws, cable ties and name labels |
 
-Running the preview builds the tray as well. The outputs are not committed; rebuild them after changing a dimension.
+`src/case_shapes.py` holds the case's dimensions and openings. Running a preview builds the parts it shows as well. The outputs are not committed; rebuild them after changing a dimension.
 
 The preview shows where things go and how the wires can be routed without crossing at the same height. Each wire is its own item named after what it connects, for example `Wire - 12V - Wago to step-down IN+`, so selecting a wire in a CAD viewer tells you where it goes. Every Wago lever carries the name of the wire that belongs in its entry. The parts are simple blocks, not accurate models.
 
 ## Printing
 
-Print flat, plate side down, with no supports. PETG or ASA is a better choice than PLA for a box that stays powered. The capacitor needs legs of about 24 mm to reach the first Wago entries. The posts take M2.5 (Pi) and M3 (step-down) screws that cut their own thread into the pilot holes.
+Print the base flat, floor down, and the lid upside down with its outer face on the bed. Neither needs supports. Both fit a 220 × 220 mm bed. PETG or ASA is a better choice than PLA for a box that stays powered. The capacitor needs legs of about 24 mm to reach the first Wago entries. The posts take M2.5 (Pi) and M3 (step-down) screws that cut their own thread into the pilot holes.

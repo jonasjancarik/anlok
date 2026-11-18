@@ -34,8 +34,9 @@ PLATE_W = 187.0  # PLACEHOLDER: depends on the box
 PLATE_H = 174.0  # PLACEHOLDER: depends on the box
 PLATE_T = 3.0
 CORNER_R = 4.0
-MOUNT_HOLE_D = 4.5  # PLACEHOLDER: depends on how the box takes screws
-MOUNT_INSET = 5.0
+MOUNT_HOLE_D = 4.5  # for the screws that fix the plate to the wall or box
+# Kept out of the corners, which the printed case uses for its lid screws
+MOUNT_HOLES = ((16.0, 6.0), (170.0, 4.5), (16.0, 169.0), (176.0, 160.0))
 
 POST_H = 5.0  # clearance under the Pi and the step-down for solder joints
 
@@ -94,6 +95,7 @@ USB_LEDGE_W = 1.2
 USB_LEDGE_H = 2.5
 USB_WALL_ABOVE_BOARD = 0.9
 USB_TIE_FROM_BOTTOM = 21.0
+USB_PORT_FROM_LEFT = 13.5  # middle of the USB port, from the board's left edge
 
 # --- Spare pocket: Wiegand converter or level shifter ------------------------
 SPARE_X, SPARE_Y = 6.0, 102.0
@@ -171,9 +173,17 @@ def buck_hole_centres() -> list[tuple[float, float]]:
 
 
 def mount_hole_centres() -> list[tuple[float, float]]:
-    xs = (MOUNT_INSET, PLATE_W - MOUNT_INSET)
-    ys = (MOUNT_INSET, PLATE_H - MOUNT_INSET)
-    return [(x, y) for x in xs for y in ys]
+    return list(MOUNT_HOLES)
+
+
+def usb_port_x() -> float:
+    """X of the middle of the USB power module's port."""
+    return USB_X + USB_FIT / 2 + USB_PORT_FROM_LEFT
+
+
+def usb_port_z() -> float:
+    """Height of the middle of the USB power module's port."""
+    return PLATE_T + USB_LEDGE_H + USB_BOARD_T + 3.5
 
 
 def relay_pocket_inner() -> tuple[float, float]:
@@ -354,13 +364,17 @@ def _wago_row(row, face_y, entries_up) -> tuple[list[bd.Shape], list[bd.Shape]]:
     return adds, cuts
 
 
-def tray_shape() -> bd.Shape:
-    plate = bd.extrude(
-        bd.RectangleRounded(PLATE_W, PLATE_H, CORNER_R, align=(bd.Align.MIN, bd.Align.MIN)),
-        PLATE_T,
-    )
-    adds: list[bd.Shape] = []
-    cuts: list[bd.Shape] = []
+def plate_outline() -> bd.Shape:
+    """The plate's outline as a flat sketch."""
+    return bd.RectangleRounded(PLATE_W, PLATE_H, CORNER_R, align=(bd.Align.MIN, bd.Align.MIN))
+
+
+def tray_shape(plate=None, extra_adds=(), extra_cuts=(), label="tray") -> bd.Shape:
+    """The tray. The printed case passes its own floor, walls and openings."""
+    if plate is None:
+        plate = bd.extrude(plate_outline(), PLATE_T)
+    adds: list[bd.Shape] = list(extra_adds)
+    cuts: list[bd.Shape] = list(extra_cuts)
     post_top = PLATE_T + POST_H
 
     # Box mounting holes
@@ -469,7 +483,7 @@ def tray_shape() -> bd.Shape:
 
     body = plate + adds
     body = body - cuts
-    body.label = "tray"
+    body.label = label
     return body
 
 
