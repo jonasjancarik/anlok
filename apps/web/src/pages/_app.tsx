@@ -61,6 +61,11 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         );
       } catch (error) {
         console.error('Token verification failed:', error);
+        // Keep the session on network errors or server outages; only an
+        // explicit 401 means the token is no longer valid.
+        if (!axios.isAxiosError(error) || error.response?.status !== 401) {
+          return;
+        }
         logout();
         const redirect = authenticationRedirect(router.pathname);
         if (redirect) {
