@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from 'axios';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useServerConfig } from './ServerConfigContext';
 import { api, authHeaders } from '../lib/api';
@@ -81,8 +82,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const verify = async () => {
       try {
         await api.post('/auth/verify', {}, { headers: authHeaders(token) });
-      } catch {
-        if (active) {
+      } catch (error) {
+        // Only drop the session when the server rejects the token. Network
+        // errors, timeouts and 5xx responses (e.g. the server or door controller
+        // being briefly offline) must not log the user out.
+        if (active && axios.isAxiosError(error) && error.response?.status === 401) {
           await logout();
         }
       }
