@@ -57,6 +57,9 @@ class NotificationRegressionTests(unittest.TestCase):
         ]
 
         with patch(
+            "src.notifications.access_event_store.get_guest_access_watchers",
+            return_value=[],
+        ), patch(
             "src.notifications.access_event_store.get_access_event_summary",
             return_value=event,
         ), patch(
@@ -122,6 +125,9 @@ class NotificationRegressionTests(unittest.TestCase):
         }
 
         with patch(
+            "src.notifications.access_event_store.get_guest_access_watchers",
+            return_value=[],
+        ), patch(
             "src.notifications.access_event_store.get_access_event_summary",
             return_value=event,
         ), patch(

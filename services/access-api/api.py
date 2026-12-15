@@ -21,6 +21,9 @@ from src.api.routes.logs import router as logs_router
 from src.api.routes.access_events import router as access_events_router
 from src.api.routes.activity_log import router as activity_log_router
 from src.api.routes.notification_devices import router as notification_devices_router
+from src.api.routes.notification_preferences import (
+    router as notification_preferences_router,
+)
 from src.api.routes.oauth import router as oauth_router
 from src.api.exceptions import configure_exception_handlers
 from src.api.dependencies import get_current_user
@@ -124,6 +127,7 @@ authenticated_router.include_router(logs_router)
 authenticated_router.include_router(access_events_router)
 authenticated_router.include_router(activity_log_router)
 authenticated_router.include_router(notification_devices_router)
+authenticated_router.include_router(notification_preferences_router)
 
 # Add the authenticated router to the app
 app.include_router(authenticated_router)

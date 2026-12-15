@@ -13,6 +13,7 @@ import {
 import { User } from '../../types/entities';
 import { Button, SectionCard, SegmentedControl, palette, styles as uiStyles } from '../common/ui';
 import { ApiKeyManagement } from './ApiKeyManagement';
+import { GuestNotificationSetting } from './GuestNotificationSetting';
 import { UserForm } from './UserForm';
 
 interface UserProfileProps {
@@ -92,6 +93,12 @@ export const UserProfile = ({ token, user }: UserProfileProps) => {
               style={profileStyles.flexButton}
             />
           </View>
+        ) : null}
+        <GuestNotificationSetting token={token} />
+        {user.role === 'guest' ? (
+          <Text style={uiStyles.subtleText}>
+            The person who invited you may get a notification when you use the door, including attempts outside the times they allowed.
+          </Text>
         ) : null}
       </SectionCard>
 

@@ -272,3 +272,70 @@ def update_notification_delivery(
         delivery.updated_at = now
         db.commit()
         return True
+
+
+GUEST_WATCHER_ROLES = ("apartment_admin", "admin")
+
+
+def get_guest_access_watchers(user_ids):
+    """For each guest among user_ids, the people to tell about their door use.
+
+    Returns a list of {"guest_id", "guest_name", "watcher_ids"}: the active
+    apartment admins (and building admins living there) of the guest's
+    apartment who have not turned these notifications off.
+    """
+    if not user_ids:
+        return []
+    with get_db() as db:
+        guests = (
+            db.query(User)
+            .filter(
+                User.id.in_(user_ids),
+                User.role == "guest",
+                User.apartment_id.isnot(None),
+            )
+            .all()
+        )
+        watchers = []
+        for guest in guests:
+            watcher_ids = [
+                user.id
+                for user in db.query(User)
+                .filter(
+                    User.apartment_id == guest.apartment_id,
+                    User.role.in_(GUEST_WATCHER_ROLES),
+                    User.is_active.is_(True),
+                    User.notify_guest_access.is_(True),
+                )
+                .all()
+            ]
+            if watcher_ids:
+                watchers.append(
+                    {
+                        "guest_id": guest.id,
+                        "guest_name": guest.name or "Your guest",
+                        "watcher_ids": watcher_ids,
+                    }
+                )
+        return watchers
+
+
+def get_notification_preferences(user_id):
+    with get_db() as db:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            return None
+        return {
+            "guest_access": bool(user.notify_guest_access),
+            "guest_access_available": user.role in GUEST_WATCHER_ROLES,
+        }
+
+
+def set_guest_access_notifications(user_id, enabled):
+    with get_db() as db:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            return None
+        user.notify_guest_access = enabled
+        db.commit()
+    return get_notification_preferences(user_id)

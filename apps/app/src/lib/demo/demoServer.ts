@@ -25,6 +25,7 @@ type DemoState = {
   apiKeys: ApiKey[];
   events: AccessEvent[];
   fullActivityLog: boolean;
+  notifyGuestAccess: boolean;
 };
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -124,6 +125,7 @@ const buildState = (): DemoState => {
     events,
     // The demo shows sample names, so it starts with the full log on.
     fullActivityLog: true,
+    notifyGuestAccess: true,
   };
 };
 
@@ -373,6 +375,11 @@ const routes: Array<[string, RegExp, Handler]> = [
   }],
 
   ['post', /^\/notification-devices$/, () => ok({}, 201)],
+  ['get', /^\/notification-preferences$/, () => ok({ guest_access: state.notifyGuestAccess, guest_access_available: true })],
+  ['put', /^\/notification-preferences$/, (_m, body) => {
+    state.notifyGuestAccess = Boolean(body.guest_access);
+    return ok({ guest_access: state.notifyGuestAccess, guest_access_available: true });
+  }],
   ['post', /^\/notification-devices\/test$/, () => ok({ sent: false, results: [] })],
 ];
 

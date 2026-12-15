@@ -334,28 +334,43 @@ def send_test_notification(user_id):
     }
 
 
-def send_access_event_notifications(
-    access_event_id, event=None, record_deliveries=True
+GUEST_DENIAL_REASONS = {
+    "outside_allowed_schedule": "it was outside the times you allowed",
+    "inactive_user": "their access is turned off",
+    "ambiguous_scheduled_pin": "the PIN matches more than one person",
+}
+
+
+def _guest_method_phrase(method):
+    if method == "pin":
+        return "with their PIN"
+    if method == "rfid":
+        return "with their card"
+    if method == "remote_unlock":
+        return "from the app"
+    return ""
+
+
+def _guest_event_title(event):
+    if event["outcome"] == "granted":
+        return "Your guest opened the door"
+    return "Your guest couldn't get in"
+
+
+def _guest_event_body(event, guest_name):
+    phrase = _guest_method_phrase(event["method"])
+    how = f" {phrase}" if phrase else ""
+    if event["outcome"] == "granted":
+        return f"{guest_name} opened the door{how}."
+    reason = GUEST_DENIAL_REASONS.get(event.get("reason"))
+    if reason:
+        return f"{guest_name} tried to open the door{how}, but {reason}."
+    return f"{guest_name} tried to open the door{how}, but was turned away."
+
+
+def _send_to_users(
+    user_ids, title, body, data, access_event_id, record_deliveries
 ):
-    """Notify the people whose credential or account was used.
-
-    When the activity log is anonymized the caller passes the event as it was
-    before anonymizing, and no delivery rows are stored, because they would
-    link the stored event back to a person.
-    """
-    if event is None:
-        event = access_event_store.get_access_event_summary(access_event_id)
-    if not event:
-        return
-
-    user_ids = _notification_user_ids(event)
-    if not user_ids:
-        return
-
-    title = _event_title(event)
-    body = _event_body(event)
-    data = _notification_data(event, access_event_id)
-
     for user_id in user_ids:
         devices = access_event_store.get_active_notification_devices(user_id)
         for device in devices:
@@ -383,3 +398,59 @@ def send_access_event_notifications(
                 )
             if result.deactivate_device:
                 access_event_store.deactivate_notification_device(device["push_token"])
+
+
+def send_access_event_notifications(
+    access_event_id, event=None, record_deliveries=True
+):
+    """Notify the people whose credential or account was used, and the
+    apartment admins of any guest among them.
+
+    When the activity log is anonymized the caller passes the event as it was
+    before anonymizing, and no delivery rows are stored, because they would
+    link the stored event back to a person.
+    """
+    if event is None:
+        event = access_event_store.get_access_event_summary(access_event_id)
+    if not event:
+        return
+
+    user_ids = _notification_user_ids(event)
+    if not user_ids:
+        return
+
+    data = _notification_data(event, access_event_id)
+    _send_to_users(
+        user_ids,
+        _event_title(event),
+        _event_body(event),
+        data,
+        access_event_id,
+        record_deliveries,
+    )
+
+    try:
+        guest_watchers = access_event_store.get_guest_access_watchers(user_ids)
+    except Exception as error:
+        logger.error("Failed to look up who to tell about a guest: %s", error)
+        return
+
+    already_notified = set(user_ids)
+    guest_data = dict(data, type="guest_access_event")
+    for watch in guest_watchers:
+        watcher_ids = [
+            watcher_id
+            for watcher_id in watch["watcher_ids"]
+            if watcher_id not in already_notified
+        ]
+        if not watcher_ids:
+            continue
+        already_notified.update(watcher_ids)
+        _send_to_users(
+            watcher_ids,
+            _guest_event_title(event),
+            _guest_event_body(event, watch["guest_name"]),
+            guest_data,
+            access_event_id,
+            record_deliveries,
+        )

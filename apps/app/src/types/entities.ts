@@ -98,3 +98,8 @@ export interface ActivityLogSettings {
   full_log_enabled: boolean;
   updated_at?: string | null;
 }
+
+export interface NotificationPreferences {
+  guest_access: boolean;
+  guest_access_available: boolean;
+}

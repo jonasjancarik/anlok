@@ -229,6 +229,15 @@ class ActivityLogSettingsUpdate(BaseModel):
     full_log_enabled: bool
 
 
+class NotificationPreferencesResponse(BaseModel):
+    guest_access: bool
+    guest_access_available: bool
+
+
+class NotificationPreferencesUpdate(BaseModel):
+    guest_access: bool
+
+
 class NotificationDeviceRegister(BaseModel):
     push_token: str
     provider: str

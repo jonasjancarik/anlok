@@ -74,6 +74,10 @@ class User(Base):
     creator_id = Column(String)
     apartment_id = Column(Integer, ForeignKey("apartments.id"))
     is_active = Column(Boolean, nullable=False, default=True)
+    # Apartment admins hear about their guests' door use unless they turn it off.
+    notify_guest_access = Column(
+        Boolean, nullable=False, default=True, server_default="1"
+    )
     apartment = relationship("Apartment", back_populates="users", lazy="joined")
     pins = relationship("Pin", back_populates="user")
     rfids = relationship("Rfid", back_populates="user", foreign_keys="[Rfid.user_id]")
@@ -338,6 +342,17 @@ def migrate_access_event_schema():
     )
 
 
+def migrate_user_schema():
+    if engine.dialect.name != "sqlite":
+        return
+
+    _add_column_if_missing(
+        "users",
+        "notify_guest_access",
+        "notify_guest_access BOOLEAN NOT NULL DEFAULT 1",
+    )
+
+
 def init_db():
     import src.oauth_models  # noqa: F401 - registers OAuth tables on Base.metadata
 
@@ -345,6 +360,7 @@ def init_db():
     migrate_notification_schema()
     migrate_api_key_schema()
     migrate_access_event_schema()
+    migrate_user_schema()
 
 
 def add_apartment(number, description=None):

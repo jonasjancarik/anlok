@@ -308,6 +308,26 @@ The endpoint sends a test notification to the current user's active APNs/FCM
 devices and returns one result per registered device. It uses the same direct
 provider clients as access-event notifications.
 
+### Guest notifications for apartment admins
+
+When a guest uses a PIN, card or the app, the apartment admins of the guest's
+apartment also get a notification, and so does a building admin who lives in
+that apartment. Denied attempts are included, with the reason, for example
+when a guest tries outside their schedule. The message names the guest.
+
+Like the owner's own notification, it is built from the event in memory. While
+the activity log is anonymized nothing stored links the guest to the event.
+Each admin can turn these off for themselves:
+
+```bash
+curl "$API_URL/notification-preferences" -H "Authorization: Bearer $TOKEN"
+curl -X PUT "$API_URL/notification-preferences" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"guest_access": false}'
+```
+
+The setting is on by default and is stored in `users.notify_guest_access`.
+
 ## Networking
 
 Because this will be running on a Raspberry PI - likely without a static public IP address or port forwarding, you will need a way of opening it up to recieve HTTP requests. There are multiple ways: traditionally you'd use port forwarding to another server exposed to the Internet, or you can use a service like Cloudflare Tunnels instead.
