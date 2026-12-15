@@ -11,7 +11,8 @@ turn on the full activity log in the app's settings (`PUT
 handling that personal data under the GDPR. Push notifications still reach the
 credential's owner while the log is anonymized. To remove personal data from
 events recorded earlier, snapshot the database and run
-`uv run python scripts/anonymize_activity_log.py` (use `--dry-run` first).
+`python3 scripts/anonymize_activity_log.py` (use `--dry-run` first). It
+uses only the standard library, so it does not touch the relay's GPIO pin.
 Clients can read those events through `/access-events`, scoped by role. The Expo app
 can also register native APNs or FCM push tokens through `/notification-devices` so
 the backend can send access-event notifications directly through Apple and Google

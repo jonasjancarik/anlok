@@ -5,50 +5,91 @@ anonymized, keeps only diagnostic metadata, and deletes notification delivery
 rows, which would otherwise link events back to people. This cannot be undone:
 take a database snapshot first.
 
-Usage, from services/access-api:
-    uv run python scripts/anonymize_activity_log.py --dry-run
-    uv run python scripts/anonymize_activity_log.py
+The script uses only the standard library and does not import the
+application, so it never touches the door relay's GPIO pin and is safe to run
+while the API is running. Run the API once on the new version first, so the
+is_anonymized column exists.
+
+Usage, from services/access-api (DATABASE_URL is read from the environment
+or .env, default sqlite:///./data.db):
+    python3 scripts/anonymize_activity_log.py --dry-run
+    python3 scripts/anonymize_activity_log.py
 """
 
 import argparse
+import json
 import os
-import sys
+import sqlite3
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.access_event_store import _metadata_from_json, _metadata_to_json  # noqa: E402
-from src.access_events import anonymize_metadata  # noqa: E402
-from src.db import AccessEvent, NotificationDelivery, get_db, init_db  # noqa: E402
+def _database_path():
+    url = os.environ.get("DATABASE_URL")
+    if not url and os.path.exists(".env"):
+        with open(".env", encoding="utf-8") as env_file:
+            for line in env_file:
+                key, _, value = line.strip().partition("=")
+                if key == "DATABASE_URL":
+                    url = value.strip().strip("'\"")
+    url = url or "sqlite:///./data.db"
+    if not url.startswith("sqlite:///"):
+        raise SystemExit("Only SQLite databases are supported.")
+    return url[len("sqlite:///"):]
+
+
+def anonymize_metadata(metadata_json):
+    """Mirror src.access_events.anonymize_metadata for stored JSON."""
+    try:
+        metadata = json.loads(metadata_json) if metadata_json else {}
+    except json.JSONDecodeError:
+        metadata = {}
+    if not isinstance(metadata, dict) or not metadata.get("shared_pin_match"):
+        return None
+    return json.dumps(
+        {
+            "matched_credentials_count": len(metadata.get("matched_credentials") or []),
+            "shared_pin_match": True,
+        },
+        sort_keys=True,
+    )
 
 
 def anonymize(dry_run):
-    init_db()
-    with get_db() as db:
-        events = (
-            db.query(AccessEvent)
-            .filter(AccessEvent.is_anonymized.is_(False))
-            .all()
-        )
-        deliveries = db.query(NotificationDelivery).count()
-        print(f"Events to anonymize: {len(events)}")
+    path = _database_path()
+    connection = sqlite3.connect(path, timeout=30)
+    try:
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(access_events)")}
+        if "is_anonymized" not in columns:
+            raise SystemExit(
+                "access_events.is_anonymized is missing: start the API on the new version first."
+            )
+        rows = connection.execute(
+            "SELECT id, metadata_json FROM access_events WHERE is_anonymized = 0"
+        ).fetchall()
+        deliveries = connection.execute(
+            "SELECT COUNT(*) FROM notification_deliveries"
+        ).fetchone()[0]
+        print(f"Database: {path}")
+        print(f"Events to anonymize: {len(rows)}")
         print(f"Notification delivery rows to delete: {deliveries}")
         if dry_run:
             print("Dry run: nothing changed.")
             return
 
-        for event in events:
-            event.user_id = None
-            event.actor_user_id = None
-            event.credential_id = None
-            event.credential_label = None
-            event.apartment_id = None
-            event.metadata_json = _metadata_to_json(
-                anonymize_metadata(_metadata_from_json(event.metadata_json))
+        with connection:
+            connection.executemany(
+                """
+                UPDATE access_events
+                SET user_id = NULL, actor_user_id = NULL, credential_id = NULL,
+                    credential_label = NULL, apartment_id = NULL,
+                    metadata_json = ?, is_anonymized = 1
+                WHERE id = ?
+                """,
+                [(anonymize_metadata(metadata), event_id) for event_id, metadata in rows],
             )
-            event.is_anonymized = True
-        db.query(NotificationDelivery).delete(synchronize_session=False)
-        db.commit()
+            connection.execute("DELETE FROM notification_deliveries")
         print("Done.")
+    finally:
+        connection.close()
 
 
 if __name__ == "__main__":
