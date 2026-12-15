@@ -12,6 +12,7 @@ from src.reader.input_handler import read_input
 from src.logger import logger
 from src.door_manager import door_manager
 from src.access_events import record_access_event
+from src.activity_log_settings import user_for_log
 import asyncio
 
 load_dotenv()
@@ -60,26 +61,26 @@ def _decision_for_user_credential(method, credential, allowed, reason=None):
 def _decision_for_pin(pin):
     if not pin.user.is_active:
         logger.warning(
-            f"PIN used by inactive user {pin.user.id} ({pin.user.name}). Access denied."
+            f"PIN used by inactive {user_for_log(pin.user)}. Access denied."
         )
         return _decision_for_user_credential("pin", pin, False, "inactive_user")
 
     if pin.user.role == "guest":
         if is_user_allowed_access(pin.user.id):
             logger.info(
-                f"Valid PIN used by guest {pin.user.id} ({pin.user.name}) with valid access schedule"
+                f"Valid PIN used by guest {user_for_log(pin.user)} with valid access schedule"
             )
             return _decision_for_user_credential("pin", pin, True)
 
         logger.warning(
-            f"Valid PIN used by guest {pin.user.id} ({pin.user.name}) outside of allowed schedule"
+            f"Valid PIN used by guest {user_for_log(pin.user)} outside of allowed schedule"
         )
         return _decision_for_user_credential(
             "pin", pin, False, "outside_allowed_schedule"
         )
 
     logger.info(
-        f"Valid PIN used by active user {pin.user.id} ({pin.user.name}) - PID: {os.getpid()}"
+        f"Valid PIN used by active {user_for_log(pin.user)} - PID: {os.getpid()}"
     )
     return _decision_for_user_credential("pin", pin, True)
 
@@ -176,7 +177,7 @@ def check_input(input_value):
             # First, check if the user is active
             if not rfid.user.is_active:
                 logger.warning(
-                    f"RFID used by inactive user {rfid.user.id} ({rfid.user.name}). Access denied."
+                    f"RFID used by inactive {user_for_log(rfid.user)}. Access denied."
                 )
                 return _decision_for_user_credential(
                     "rfid", rfid, False, "inactive_user"
@@ -186,19 +187,19 @@ def check_input(input_value):
             if rfid.user.role == "guest":
                 if is_user_allowed_access(rfid.user.id):
                     logger.info(
-                        f"Valid RFID used by guest {rfid.user.id} ({rfid.user.name}) with valid access schedule"
+                        f"Valid RFID used by guest {user_for_log(rfid.user)} with valid access schedule"
                     )
                     return _decision_for_user_credential("rfid", rfid, True)
                 else:
                     logger.warning(
-                        f"Valid RFID used by guest {rfid.user.id} ({rfid.user.name}) outside of allowed schedule"
+                        f"Valid RFID used by guest {user_for_log(rfid.user)} outside of allowed schedule"
                     )
                     return _decision_for_user_credential(
                         "rfid", rfid, False, "outside_allowed_schedule"
                     )
             # For non-guest active users, allow access
             logger.info(
-                f"Valid RFID used by active user {rfid.user.id} ({rfid.user.name}) - PID: {os.getpid()}"
+                f"Valid RFID used by active {user_for_log(rfid.user)} - PID: {os.getpid()}"
             )
             return _decision_for_user_credential("rfid", rfid, True)
 

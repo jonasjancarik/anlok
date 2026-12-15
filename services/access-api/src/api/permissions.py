@@ -60,6 +60,7 @@ class Permission(Enum):
     ACCESS_EVENTS_LIST_ALL = "access_events:list_all"
     ACCESS_EVENTS_LIST_APARTMENT = "access_events:list_apartment"
     ACCESS_EVENTS_VIEW_OWN = "access_events:view_own"
+    ACTIVITY_LOG_CONFIGURE = "activity_log:configure"
     NOTIFICATION_DEVICES_MANAGE_OWN = "notification_devices:manage_own"
 
 
@@ -112,6 +113,7 @@ ROLE_PERMISSIONS: Dict[Role, Set[Permission]] = {
         Permission.ACCESS_EVENTS_LIST_ALL,
         Permission.ACCESS_EVENTS_LIST_APARTMENT,
         Permission.ACCESS_EVENTS_VIEW_OWN,
+        Permission.ACTIVITY_LOG_CONFIGURE,
         Permission.NOTIFICATION_DEVICES_MANAGE_OWN,
     },
     Role.APARTMENT_ADMIN: {

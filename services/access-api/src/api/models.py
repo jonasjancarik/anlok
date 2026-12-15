@@ -217,6 +217,16 @@ class AccessEventResponse(BaseModel):
     reason: Optional[str] = None
     source: Optional[str] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)
+    is_anonymized: bool = False
+
+
+class ActivityLogSettingsResponse(BaseModel):
+    full_log_enabled: bool
+    updated_at: Optional[str] = None
+
+
+class ActivityLogSettingsUpdate(BaseModel):
+    full_log_enabled: bool
 
 
 class NotificationDeviceRegister(BaseModel):

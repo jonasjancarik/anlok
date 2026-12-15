@@ -334,8 +334,17 @@ def send_test_notification(user_id):
     }
 
 
-def send_access_event_notifications(access_event_id):
-    event = access_event_store.get_access_event_summary(access_event_id)
+def send_access_event_notifications(
+    access_event_id, event=None, record_deliveries=True
+):
+    """Notify the people whose credential or account was used.
+
+    When the activity log is anonymized the caller passes the event as it was
+    before anonymizing, and no delivery rows are stored, because they would
+    link the stored event back to a person.
+    """
+    if event is None:
+        event = access_event_store.get_access_event_summary(access_event_id)
     if not event:
         return
 
@@ -350,11 +359,13 @@ def send_access_event_notifications(access_event_id):
     for user_id in user_ids:
         devices = access_event_store.get_active_notification_devices(user_id)
         for device in devices:
-            delivery_id = access_event_store.create_notification_delivery(
-                access_event_id=access_event_id,
-                user_id=user_id,
-                notification_device_id=device["id"],
-            )
+            delivery_id = None
+            if record_deliveries:
+                delivery_id = access_event_store.create_notification_delivery(
+                    access_event_id=access_event_id,
+                    user_id=user_id,
+                    notification_device_id=device["id"],
+                )
             result = _send_device_notification(device, title, body, data)
             if result.status != "sent":
                 logger.error(
@@ -363,11 +374,12 @@ def send_access_event_notifications(access_event_id):
                     access_event_id,
                     result.error,
                 )
-            access_event_store.update_notification_delivery(
-                delivery_id,
-                result.status,
-                result.provider_message_id,
-                result.error,
-            )
+            if delivery_id is not None:
+                access_event_store.update_notification_delivery(
+                    delivery_id,
+                    result.status,
+                    result.provider_message_id,
+                    result.error,
+                )
             if result.deactivate_device:
                 access_event_store.deactivate_notification_device(device["push_token"])

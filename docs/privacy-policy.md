@@ -17,7 +17,7 @@ When your building administrator adds you, the server stores:
 - **Your details:** name, email address, role (building admin, apartment admin, resident or guest), apartment, and whether your account is active.
 - **Access methods:** the PINs and RFID tags (cards or key fobs) set up for you. PINs and tag numbers are stored scrambled with a salted hash, so they cannot be read back. The server also keeps the last four digits of each tag and any label you or an administrator gave it, such as "Keychain".
 - **Guest schedules:** the days and times a guest is allowed in.
-- **Door activity:** each time the door is opened or someone tries to open it, the server records the time, how it was done (app, PIN or card), whether it was allowed, who it was, their apartment, the credential label, and the reason if it was denied.
+- **Door activity:** each time the door is opened or someone tries to open it, the server records the time, how it was done (app, PIN or card), whether it was allowed and the reason if it was denied. By default it does not record who it was. A building admin can turn on the full activity log, which also records the person, their apartment and the label of the PIN or card used; the building operator is then responsible for handling that data under the GDPR.
 - **Sign-in data:** a short-lived sign-in code and the session token for each device you sign in on. Both are stored as hashes.
 - **Notification settings:** if you turn on notifications, your phone's push notification address, the type of phone, and whether each notification was delivered.
 - **API keys:** if a building administrator creates one, a hash of the key and its description.

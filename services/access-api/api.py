@@ -19,6 +19,7 @@ from src.api.routes.api_keys import router as api_keys_router
 from src.api.routes.health import router as health_router
 from src.api.routes.logs import router as logs_router
 from src.api.routes.access_events import router as access_events_router
+from src.api.routes.activity_log import router as activity_log_router
 from src.api.routes.notification_devices import router as notification_devices_router
 from src.api.routes.oauth import router as oauth_router
 from src.api.exceptions import configure_exception_handlers
@@ -121,6 +122,7 @@ authenticated_router.include_router(reader_router)
 authenticated_router.include_router(api_keys_router)
 authenticated_router.include_router(logs_router)
 authenticated_router.include_router(access_events_router)
+authenticated_router.include_router(activity_log_router)
 authenticated_router.include_router(notification_devices_router)
 
 # Add the authenticated router to the app

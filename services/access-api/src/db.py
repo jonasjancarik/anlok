@@ -189,10 +189,26 @@ class AccessEvent(Base):
     reason = Column(String, nullable=True)
     source = Column(String, nullable=True)
     metadata_json = Column(Text, nullable=True)
+    # True when the event was stored without the person, credential and
+    # apartment because the full activity log was turned off.
+    is_anonymized = Column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
 
     user = relationship("User", foreign_keys=[user_id], lazy="joined")
     actor_user = relationship("User", foreign_keys=[actor_user_id], lazy="joined")
     apartment = relationship("Apartment", lazy="joined")
+
+
+class ServerSetting(Base):
+    """Building-wide settings that administrators change from the apps."""
+
+    __tablename__ = "server_settings"
+
+    key = Column(String, primary_key=True)
+    value = Column(Text, nullable=True)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
 
 
 class NotificationDevice(Base):
@@ -311,12 +327,24 @@ def migrate_api_key_schema():
     )
 
 
+def migrate_access_event_schema():
+    if engine.dialect.name != "sqlite":
+        return
+
+    _add_column_if_missing(
+        "access_events",
+        "is_anonymized",
+        "is_anonymized BOOLEAN NOT NULL DEFAULT 0",
+    )
+
+
 def init_db():
     import src.oauth_models  # noqa: F401 - registers OAuth tables on Base.metadata
 
     Base.metadata.create_all(bind=engine)
     migrate_notification_schema()
     migrate_api_key_schema()
+    migrate_access_event_schema()
 
 
 def add_apartment(number, description=None):

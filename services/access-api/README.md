@@ -3,6 +3,15 @@
 Simple door lock system with PIN codes, RFID tags and remote unlocking using Raspberry PI.
 
 The API records structured access events for PIN, RFID and remote unlock attempts.
+By default these events are anonymized for diagnostics: they keep the time,
+method, outcome, reason and source, but not the person, credential or
+apartment, and the reader's text log does not name people. A building admin can
+turn on the full activity log in the app's settings (`PUT
+/settings/activity-log`); whoever runs the building is then responsible for
+handling that personal data under the GDPR. Push notifications still reach the
+credential's owner while the log is anonymized. To remove personal data from
+events recorded earlier, snapshot the database and run
+`uv run python scripts/anonymize_activity_log.py` (use `--dry-run` first).
 Clients can read those events through `/access-events`, scoped by role. The Expo app
 can also register native APNs or FCM push tokens through `/notification-devices` so
 the backend can send access-event notifications directly through Apple and Google

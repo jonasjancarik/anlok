@@ -59,6 +59,7 @@ def _access_event_to_dict(event):
         "reason": event.reason,
         "source": event.source,
         "metadata": _metadata_from_json(event.metadata_json),
+        "is_anonymized": bool(event.is_anonymized),
     }
 
 
@@ -73,6 +74,7 @@ def save_access_event(
     reason=None,
     source=None,
     metadata=None,
+    is_anonymized=False,
 ):
     with get_db() as db:
         event = AccessEvent(
@@ -86,17 +88,23 @@ def save_access_event(
             reason=reason,
             source=source,
             metadata_json=_metadata_to_json(metadata),
+            is_anonymized=is_anonymized,
         )
         db.add(event)
         db.commit()
         event = _access_event_query(db).filter(AccessEvent.id == event.id).first()
-        logger.info(
-            "Access event recorded: method=%s outcome=%s user_id=%s actor_user_id=%s",
-            method,
-            outcome,
-            user_id,
-            actor_user_id,
-        )
+        if is_anonymized:
+            logger.info(
+                "Access event recorded: method=%s outcome=%s", method, outcome
+            )
+        else:
+            logger.info(
+                "Access event recorded: method=%s outcome=%s user_id=%s actor_user_id=%s",
+                method,
+                outcome,
+                user_id,
+                actor_user_id,
+            )
         return _access_event_to_dict(event)
 
 
