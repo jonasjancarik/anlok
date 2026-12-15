@@ -119,3 +119,12 @@ After the restart `/health` returned ok, `/notification-preferences` returned
 401 without auth and `integrity_check` was ok. Push was confirmed on one
 Android phone with a test sent directly through Firebase; a real guest entry
 and an iPhone have not been tested.
+
+## Building admins and guests without an apartment admin (2026-12-15)
+
+Deployed `2bc5a0f`, backup in
+`/home/pi/anlok-recovery/20261215T2215Z-unmanaged-guests/`. The migration added
+`users.notify_unmanaged_guest_access`, off for all three building admins, so
+guests of "External" (no apartment admin) still notify nobody until an admin
+turns it on in a new app build or through `PUT /notification-preferences`.
+`/health` and `integrity_check` were ok after the restart.
