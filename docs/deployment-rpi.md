@@ -92,3 +92,20 @@ Snapshots taken before the update and before anonymizing are in
 of `app.log`. They, the November recovery snapshots, older R2 backups and the
 live `logs/app.log` still contain the earlier personal data. Door unlocking
 after the update was not tested physically.
+
+## Push notifications (2026-12-15)
+
+Push is configured on the Pi. The keys live outside the checkout in
+`/home/pi/anlok-secrets/` (directory `700`, files `600`):
+
+- `AuthKey_7A4MWGR57B.p8`: APNs key "Anlok push", Team ID `2B4C6M3Y44`,
+  Sandbox & Production, team scoped. Apple doesn't let you download it again;
+  if it's lost, revoke it and create a new one.
+- `fcm-service-account.json`: Firebase Admin SDK key for project
+  `personal-302614` (`firebase-adminsdk-fbsvc@…`).
+
+The `APNS_*` and `FCM_*` lines were appended to
+`services/access-api/.env`; the previous file is saved as
+`/home/pi/anlok-secrets/env.before-push`. Both credentials were checked to
+load (FCM token refresh, APNs JWT signing) and `/health` returned ok after the
+restart. At that point one Android device and no iPhone was registered.
