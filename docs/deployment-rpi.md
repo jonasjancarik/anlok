@@ -128,3 +128,11 @@ Deployed `2bc5a0f`, backup in
 guests of "External" (no apartment admin) still notify nobody until an admin
 turns it on in a new app build or through `PUT /notification-preferences`.
 `/health` and `integrity_check` were ok after the restart.
+
+## Opt-in notifications about your own entries (2026-12-15)
+
+Deployed `4acdf2e`, backup in `/home/pi/anlok-recovery/20261215T2240Z-own-access/`.
+The migration added `users.notify_own_access`, off for everyone; it was turned on
+by hand for user 9 (the only person with a registered phone), so their own
+entries keep notifying them. Denied attempts always notify. `/health` and
+`integrity_check` were ok after the restart.
