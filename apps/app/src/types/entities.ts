@@ -91,4 +91,10 @@ export interface AccessEvent {
   reason?: string;
   source?: string;
   metadata: Record<string, unknown>;
+  is_anonymized?: boolean;
+}
+
+export interface ActivityLogSettings {
+  full_log_enabled: boolean;
+  updated_at?: string | null;
 }

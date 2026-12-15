@@ -14,7 +14,7 @@ import { Banner, Button, ScreenHeader, Screen, SegmentedControl, palette, useTab
 import { useAuth } from '../contexts/AuthContext';
 import { api, apiErrorMessage, authHeaders } from '../lib/api';
 import { parseServerDate, relativeDayLabel, toLocalTime } from '../lib/time';
-import { AccessEvent } from '../types/entities';
+import { AccessEvent, ActivityLogSettings } from '../types/entities';
 
 type ActivityFilter = 'all' | 'granted' | 'denied';
 
@@ -64,7 +64,7 @@ const updatedLabel = (updatedAt: Date | null) => {
 };
 
 export const ActivityScreen = () => {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const tabBarInset = useTabBarInset();
   const [events, setEvents] = useState<AccessEvent[]>([]);
   const [filter, setFilter] = useState<ActivityFilter>('all');
@@ -72,6 +72,7 @@ export const ActivityScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [fullLogEnabled, setFullLogEnabled] = useState<boolean | null>(null);
   const hasLoadedRef = useRef(false);
 
   const fetchEvents = useCallback(async (isRefresh = false) => {
@@ -91,6 +92,10 @@ export const ActivityScreen = () => {
       });
       setEvents(response.data);
       setUpdatedAt(new Date());
+      // Older door servers don't have this setting; show no note for them.
+      api.get<ActivityLogSettings>('/settings/activity-log', { headers: authHeaders(token) })
+        .then((settingsResponse) => setFullLogEnabled(settingsResponse.data.full_log_enabled))
+        .catch(() => setFullLogEnabled(null));
     } catch (nextError) {
       setError(apiErrorMessage(nextError, 'Couldn’t load door activity. Check your connection and try again.'));
     } finally {
@@ -206,6 +211,15 @@ export const ActivityScreen = () => {
         value={filter}
         onChange={setFilter}
       />
+
+      {fullLogEnabled === false ? (
+        <Banner
+          type="info"
+          text={user?.role === 'admin'
+            ? 'New entries show when and how the door was opened, but not who opened it. You can change this in Settings, under Building.'
+            : 'This building doesn’t record who opened the door, so your own PIN, card, and app entries don’t appear here.'}
+        />
+      ) : null}
 
       {error ? (
         <View style={screenStyles.errorStack}>

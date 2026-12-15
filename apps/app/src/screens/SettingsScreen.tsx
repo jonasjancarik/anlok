@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { ActivityLogSettings } from '../components/settings/ActivityLogSettings';
 import { ApartmentManagement } from '../components/settings/ApartmentManagement';
 import { UserManagement } from '../components/settings/UserManagement';
 import { UserProfile } from '../components/settings/UserProfile';
@@ -28,8 +30,8 @@ const tabCopy: Record<SettingsTabKey, { title: string; description: string }> = 
     description: 'Residents and guests, with their PINs, cards, and schedules.',
   },
   apartments: {
-    title: 'Apartments',
-    description: 'Apartments in this building.',
+    title: 'Building',
+    description: 'Apartments and the door activity log.',
   },
 };
 
@@ -46,7 +48,7 @@ export const SettingsScreen = ({ route }: SettingsScreenProps) => {
     ];
 
     if (user?.role === 'admin') {
-      base.push({ key: 'apartments', label: 'Apartments', icon: 'home' });
+      base.push({ key: 'apartments', label: 'Building', icon: 'home' });
     }
 
     return base;
@@ -81,7 +83,12 @@ export const SettingsScreen = ({ route }: SettingsScreenProps) => {
       );
     }
 
-    return <ApartmentManagement token={token} />;
+    return (
+      <View style={{ gap: 16 }}>
+        <ApartmentManagement token={token} />
+        <ActivityLogSettings token={token} />
+      </View>
+    );
   };
 
   return (

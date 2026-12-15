@@ -24,6 +24,7 @@ type DemoState = {
   rfids: Record<number, RFID[]>;
   apiKeys: ApiKey[];
   events: AccessEvent[];
+  fullActivityLog: boolean;
 };
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -121,6 +122,8 @@ const buildState = (): DemoState => {
       { key_suffix: 'a1b2', description: 'Home automation', created_at: createdAt, is_active: true, user_id: 1, scope: 'unlock' },
     ],
     events,
+    // The demo shows sample names, so it starts with the full log on.
+    fullActivityLog: true,
   };
 };
 
@@ -160,11 +163,16 @@ const randomPin = () => String(Math.floor(1000 + Math.random() * 9000));
 
 const recordUnlock = () => {
   const admin = state.users[0];
-  state.events.unshift({
+  const base = {
     id: nextId(),
     created_at: new Date().toISOString(),
-    method: 'remote_unlock',
-    outcome: 'granted',
+    method: 'remote_unlock' as const,
+    outcome: 'granted' as const,
+    source: 'app',
+    metadata: {},
+  };
+  state.events.unshift(state.fullActivityLog ? {
+    ...base,
     user_id: admin.id,
     user_name: admin.name,
     user_email: admin.email,
@@ -172,9 +180,7 @@ const recordUnlock = () => {
     actor_user_name: admin.name,
     apartment_id: admin.apartment_id,
     apartment_number: admin.apartment?.number,
-    source: 'app',
-    metadata: {},
-  });
+  } : { ...base, is_anonymized: true });
 };
 
 type Body = Record<string, any>;
@@ -194,6 +200,11 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['post', /^\/doors\/unlock$/, () => {
     recordUnlock();
     return ok({ message: 'Door unlock initiated' });
+  }],
+  ['get', /^\/settings\/activity-log$/, () => ok({ full_log_enabled: state.fullActivityLog, updated_at: null })],
+  ['put', /^\/settings\/activity-log$/, (_m, body) => {
+    state.fullActivityLog = Boolean(body.full_log_enabled);
+    return ok({ full_log_enabled: state.fullActivityLog, updated_at: new Date().toISOString() });
   }],
   ['get', /^\/access-events$/, (_m, _b, params) => ok(state.events.slice(0, Number(params.limit) || 100))],
 
