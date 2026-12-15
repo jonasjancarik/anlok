@@ -299,6 +299,11 @@ def _send_device_notification(device, title, body, data):
 def send_test_notification(user_id):
     devices = access_event_store.get_active_notification_devices(user_id)
     results = []
+    if not devices:
+        logger.info(
+            "Test notification for user %s not sent: no registered devices",
+            user_id,
+        )
 
     for device in devices:
         result = _send_device_notification(
@@ -307,7 +312,14 @@ def send_test_notification(user_id):
             "Notifications are configured for this device.",
             {"type": "notification_test"},
         )
-        if result.status != "sent":
+        if result.status == "sent":
+            logger.info(
+                "Test notification sent to user %s via %s (device %s)",
+                user_id,
+                device.get("provider"),
+                device["id"],
+            )
+        else:
             logger.error(
                 "Failed to send %s test notification to user %s: %s",
                 device.get("provider"),
