@@ -193,3 +193,19 @@ export const sendAccessNotificationTest = async (
     };
   }
 };
+
+/**
+ * Whether it makes sense to offer turning notifications on: the person has
+ * not been asked yet, or said no earlier but the system still lets the app ask.
+ */
+export const canOfferAccessNotifications = async (): Promise<boolean> => {
+  if (Platform.OS === 'web') {
+    return false;
+  }
+  try {
+    const permissions = await Notifications.getPermissionsAsync();
+    return permissions.status !== 'granted' && permissions.canAskAgain;
+  } catch {
+    return false;
+  }
+};

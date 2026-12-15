@@ -19,6 +19,7 @@ import { usePreferences } from '../contexts/PreferencesContext';
 import { useServerConfig } from '../contexts/ServerConfigContext';
 import { api, apiErrorMessage, authHeaders, isDemoApiUrl } from '../lib/api';
 import { APP_SUBTITLE, APP_TITLE } from '../lib/config';
+import { NotificationOffer } from '../components/NotificationOffer';
 import { Screen, palette, shadows } from '../components/common/ui';
 
 const COOLDOWN_SECONDS = 10;
@@ -51,15 +52,17 @@ export const UnlockScreen = () => {
   const [unlockState, setUnlockState] = useState<UnlockState>('ready');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [offerVisible, setOfferVisible] = useState(false);
   const handledUnlockUrlRef = useRef<string | null>(null);
   const scaleAnim = useMemo(() => new Animated.Value(1), []);
   const unlockRingAnim = useMemo(() => new Animated.Value(0), []);
   const resetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const stageSize = useMemo(() => {
-    const availableSize = Math.max(200, Math.min(width - 48, height * 0.44));
+    // Leave room below the button while the notification offer is showing.
+    const availableSize = Math.max(160, Math.min(width - 48, height * (offerVisible ? 0.26 : 0.44)));
     return Math.min(330, availableSize);
-  }, [height, width]);
+  }, [height, offerVisible, width]);
   const unlockSize = minimal ? stageSize : stageSize - UNLOCK_RING_GAP * 2;
   const ringStrokeWidth = minimal ? MINIMAL_RING_STROKE_WIDTH : UNLOCK_RING_STROKE_WIDTH;
   const ringRadius = (stageSize - ringStrokeWidth) / 2;
@@ -253,7 +256,7 @@ export const UnlockScreen = () => {
 
   return (
     <Screen>
-      <View style={screenStyles.shell}>
+      <View style={[screenStyles.shell, offerVisible ? screenStyles.shellWithOffer : null]}>
         <View style={screenStyles.header}>
           <View style={screenStyles.brandRow}>
             <View style={screenStyles.brandMark}>
@@ -323,7 +326,11 @@ export const UnlockScreen = () => {
                 adjustsFontSizeToFit
                 minimumFontScale={0.7}
                 numberOfLines={minimal ? 2 : 1}
-                style={[screenStyles.unlockButtonText, minimal ? screenStyles.minimalButtonText : null]}
+                style={[
+                  screenStyles.unlockButtonText,
+                  minimal ? screenStyles.minimalButtonText : null,
+                  unlockSize < 180 ? { fontSize: 24, lineHeight: 30 } : null,
+                ]}
               >
                 {unlockLabel}
               </Text>
@@ -335,7 +342,7 @@ export const UnlockScreen = () => {
           {minimal ? progressRing : null}
         </View>
 
-        <View style={screenStyles.statusArea}>
+        <View style={[screenStyles.statusArea, offerVisible ? screenStyles.statusAreaCompact : null]}>
           <View
             style={[
               screenStyles.statusPill,
@@ -365,6 +372,8 @@ export const UnlockScreen = () => {
             <Text accessibilityLiveRegion="assertive" style={screenStyles.errorText}>{error}</Text>
           ) : null}
         </View>
+
+        {token && user ? <NotificationOffer token={token} user={user} onVisibleChange={setOfferVisible} /> : null}
       </View>
     </Screen>
   );
@@ -376,6 +385,11 @@ const screenStyles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-evenly',
     padding: 20,
+  },
+  shellWithOffer: {
+    gap: 12,
+    justifyContent: 'space-between',
+    paddingBottom: 12,
   },
   header: {
     alignItems: 'center',
@@ -504,6 +518,9 @@ const screenStyles = StyleSheet.create({
     gap: 10,
     minHeight: 96,
     paddingHorizontal: 12,
+  },
+  statusAreaCompact: {
+    minHeight: 0,
   },
   statusPill: {
     alignItems: 'center',
