@@ -77,3 +77,18 @@ Pages production deployment: `4201284e-b3cd-492f-8601-c571ce075ac9`.
 
 APNs and FCM delivery credentials remain absent from the Pi. Push delivery is
 unconfigured and unverified; it requires separate configuration and testing.
+
+## Anonymized activity log (2026-12-15)
+
+Backend revision `7588a84` moved the Pi from `13c92c3`. The full activity log
+is off, so new access events and the reader's text log no longer name people.
+All 939 earlier events were anonymized with
+`scripts/anonymize_activity_log.py` and the four notification delivery rows
+were deleted; the database integrity check passed and a backup to R2
+succeeded afterwards.
+
+Snapshots taken before the update and before anonymizing are in
+`/home/pi/anlok-recovery/20261215T172403Z-activity-log`, together with a copy
+of `app.log`. They, the November recovery snapshots, older R2 backups and the
+live `logs/app.log` still contain the earlier personal data. Door unlocking
+after the update was not tested physically.
