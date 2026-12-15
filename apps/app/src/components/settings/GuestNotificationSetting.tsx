@@ -29,17 +29,15 @@ export const GuestNotificationSetting = ({ token }: { token: string }) => {
     return null;
   }
 
-  const change = async (guestAccess: boolean) => {
+  const change = async (update: Partial<Pick<NotificationPreferences, 'guest_access' | 'unmanaged_guest_access'>>) => {
     const previous = preferences;
-    setPreferences({ ...preferences, guest_access: guestAccess });
+    setPreferences({ ...preferences, ...update });
     setSaving(true);
     setError('');
     try {
-      const response = await api.put<NotificationPreferences>(
-        '/notification-preferences',
-        { guest_access: guestAccess },
-        { headers: authHeaders(token) },
-      );
+      const response = await api.put<NotificationPreferences>('/notification-preferences', update, {
+        headers: authHeaders(token),
+      });
       setPreferences(response.data);
     } catch (nextError) {
       setPreferences(previous);
@@ -62,10 +60,27 @@ export const GuestNotificationSetting = ({ token }: { token: string }) => {
           accessibilityLabel="Notify me when my guests use the door"
           value={preferences.guest_access}
           disabled={saving}
-          onValueChange={(next) => void change(next)}
+          onValueChange={(next) => void change({ guest_access: next })}
           trackColor={{ true: palette.primary, false: palette.border }}
         />
       </View>
+      {preferences.unmanaged_guest_access_available ? (
+        <View style={localStyles.row}>
+          <View style={localStyles.textBlock}>
+            <Text style={localStyles.title}>Guests of apartments without an admin</Text>
+            <Text style={uiStyles.subtleText}>
+              Also get these notifications for guests of apartments that nobody manages, such as delivery and service people.
+            </Text>
+          </View>
+          <Switch
+            accessibilityLabel="Notify me about guests of apartments without an admin"
+            value={Boolean(preferences.unmanaged_guest_access)}
+            disabled={saving}
+            onValueChange={(next) => void change({ unmanaged_guest_access: next })}
+            trackColor={{ true: palette.primary, false: palette.border }}
+          />
+        </View>
+      ) : null}
       {error ? <Banner type="error" text={error} /> : null}
     </View>
   );

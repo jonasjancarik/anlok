@@ -78,6 +78,10 @@ class User(Base):
     notify_guest_access = Column(
         Boolean, nullable=False, default=True, server_default="1"
     )
+    # Building admins can opt in to guests of apartments that have no admin.
+    notify_unmanaged_guest_access = Column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     apartment = relationship("Apartment", back_populates="users", lazy="joined")
     pins = relationship("Pin", back_populates="user")
     rfids = relationship("Rfid", back_populates="user", foreign_keys="[Rfid.user_id]")
@@ -350,6 +354,11 @@ def migrate_user_schema():
         "users",
         "notify_guest_access",
         "notify_guest_access BOOLEAN NOT NULL DEFAULT 1",
+    )
+    _add_column_if_missing(
+        "users",
+        "notify_unmanaged_guest_access",
+        "notify_unmanaged_guest_access BOOLEAN NOT NULL DEFAULT 0",
     )
 
 

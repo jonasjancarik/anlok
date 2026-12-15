@@ -36,8 +36,15 @@ def update_notification_preferences(
     update: NotificationPreferencesUpdate,
     current_user: User = Depends(get_current_user),
 ):
-    preferences = access_event_store.set_guest_access_notifications(
-        current_user.id, update.guest_access
+    if update.unmanaged_guest_access and current_user.role != "admin":
+        raise APIException(
+            status_code=403,
+            detail="Only building admins can follow guests of apartments without an admin",
+        )
+    preferences = access_event_store.set_notification_preferences(
+        current_user.id,
+        guest_access=update.guest_access,
+        unmanaged_guest_access=update.unmanaged_guest_access,
     )
     if preferences is None:
         raise APIException(status_code=404, detail="User not found")

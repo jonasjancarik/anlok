@@ -232,10 +232,13 @@ class ActivityLogSettingsUpdate(BaseModel):
 class NotificationPreferencesResponse(BaseModel):
     guest_access: bool
     guest_access_available: bool
+    unmanaged_guest_access: bool = False
+    unmanaged_guest_access_available: bool = False
 
 
 class NotificationPreferencesUpdate(BaseModel):
-    guest_access: bool
+    guest_access: Optional[bool] = None
+    unmanaged_guest_access: Optional[bool] = None
 
 
 class NotificationDeviceRegister(BaseModel):

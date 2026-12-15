@@ -91,7 +91,13 @@ class GuestAccessNotificationTests(DatabaseTestMixin, unittest.TestCase):
         response = self.client.get("/notification-preferences", headers=headers)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            response.json(), {"guest_access": True, "guest_access_available": True}
+            response.json(),
+            {
+                "guest_access": True,
+                "guest_access_available": True,
+                "unmanaged_guest_access": False,
+                "unmanaged_guest_access_available": False,
+            },
         )
 
         response = self.client.put(
@@ -102,6 +108,64 @@ class GuestAccessNotificationTests(DatabaseTestMixin, unittest.TestCase):
 
         sent = self.send(self.guest_event())
         self.assertNotIn(self.manager_id, [s[0] for s in sent])
+
+
+    def add_external_guest(self):
+        with db.get_db() as session:
+            apartment = db.Apartment(number="External", description="Service")
+            session.add(apartment)
+            session.flush()
+            guest = db.User(
+                name="Waste collection",
+                role="guest",
+                apartment_id=apartment.id,
+                is_active=True,
+            )
+            session.add(guest)
+            session.commit()
+            return guest.id
+
+    def test_building_admins_opt_in_to_guests_of_apartments_without_admin(self):
+        external_guest_id = self.add_external_guest()
+        admin_key = "admin-key-for-tests-ffff"
+        store_key(admin_key, self.admin_id, "full")
+        headers = {"X-API-Key": admin_key}
+
+        # Off by default: nobody hears about the external guest.
+        sent = self.send(self.guest_event(user_id=external_guest_id))
+        self.assertEqual([s[0] for s in sent], [external_guest_id])
+
+        response = self.client.get("/notification-preferences", headers=headers)
+        self.assertFalse(response.json()["unmanaged_guest_access"])
+        self.assertTrue(response.json()["unmanaged_guest_access_available"])
+
+        response = self.client.put(
+            "/notification-preferences",
+            json={"unmanaged_guest_access": True},
+            headers=headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        # Changing one setting leaves the other alone.
+        self.assertTrue(response.json()["guest_access"])
+
+        sent = self.send(self.guest_event(user_id=external_guest_id))
+        admin = [s for s in sent if s[0] == self.admin_id]
+        self.assertEqual(admin[0][2], "Waste collection opened the door with their PIN.")
+
+        # An apartment with its own admin still goes only to that apartment.
+        sent = self.send(self.guest_event())
+        self.assertEqual(
+            sorted(s[0] for s in sent),
+            sorted([self.guest_id, self.manager_id, self.admin_id]),
+        )
+
+    def test_apartment_admins_cannot_follow_other_apartments(self):
+        response = self.client.put(
+            "/notification-preferences",
+            json={"unmanaged_guest_access": True},
+            headers={"X-API-Key": self.manager_key},
+        )
+        self.assertEqual(response.status_code, 403)
 
 
 if __name__ == "__main__":

@@ -102,4 +102,6 @@ export interface ActivityLogSettings {
 export interface NotificationPreferences {
   guest_access: boolean;
   guest_access_available: boolean;
+  unmanaged_guest_access?: boolean;
+  unmanaged_guest_access_available?: boolean;
 }

@@ -277,12 +277,27 @@ def update_notification_delivery(
 GUEST_WATCHER_ROLES = ("apartment_admin", "admin")
 
 
+def _apartment_has_active_admin(db, apartment_id):
+    return (
+        db.query(User.id)
+        .filter(
+            User.apartment_id == apartment_id,
+            User.role == "apartment_admin",
+            User.is_active.is_(True),
+        )
+        .first()
+        is not None
+    )
+
+
 def get_guest_access_watchers(user_ids):
     """For each guest among user_ids, the people to tell about their door use.
 
-    Returns a list of {"guest_id", "guest_name", "watcher_ids"}: the active
-    apartment admins (and building admins living there) of the guest's
-    apartment who have not turned these notifications off.
+    Returns a list of {"guest_id", "guest_name", "watcher_ids"}:
+    - the active apartment admins (and building admins living there) of the
+      guest's apartment who have not turned these notifications off, and
+    - when the apartment has no active apartment admin (such as an apartment
+      for delivery and service people), the building admins who opted in.
     """
     if not user_ids:
         return []
@@ -309,6 +324,18 @@ def get_guest_access_watchers(user_ids):
                 )
                 .all()
             ]
+            if not _apartment_has_active_admin(db, guest.apartment_id):
+                watcher_ids += [
+                    user.id
+                    for user in db.query(User)
+                    .filter(
+                        User.role == "admin",
+                        User.is_active.is_(True),
+                        User.notify_unmanaged_guest_access.is_(True),
+                    )
+                    .all()
+                ]
+            watcher_ids = list(dict.fromkeys(watcher_ids))
             if watcher_ids:
                 watchers.append(
                     {
@@ -328,14 +355,21 @@ def get_notification_preferences(user_id):
         return {
             "guest_access": bool(user.notify_guest_access),
             "guest_access_available": user.role in GUEST_WATCHER_ROLES,
+            "unmanaged_guest_access": bool(user.notify_unmanaged_guest_access),
+            "unmanaged_guest_access_available": user.role == "admin",
         }
 
 
-def set_guest_access_notifications(user_id, enabled):
+def set_notification_preferences(
+    user_id, guest_access=None, unmanaged_guest_access=None
+):
     with get_db() as db:
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             return None
-        user.notify_guest_access = enabled
+        if guest_access is not None:
+            user.notify_guest_access = guest_access
+        if unmanaged_guest_access is not None:
+            user.notify_unmanaged_guest_access = unmanaged_guest_access
         db.commit()
     return get_notification_preferences(user_id)

@@ -26,6 +26,7 @@ type DemoState = {
   events: AccessEvent[];
   fullActivityLog: boolean;
   notifyGuestAccess: boolean;
+  notifyUnmanagedGuestAccess: boolean;
 };
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -126,10 +127,18 @@ const buildState = (): DemoState => {
     // The demo shows sample names, so it starts with the full log on.
     fullActivityLog: true,
     notifyGuestAccess: true,
+    notifyUnmanagedGuestAccess: false,
   };
 };
 
 let state = buildState();
+
+const notificationPreferences = () => ({
+  guest_access: state.notifyGuestAccess,
+  guest_access_available: true,
+  unmanaged_guest_access: state.notifyUnmanagedGuestAccess,
+  unmanaged_guest_access_available: true,
+});
 
 export const resetDemoState = () => {
   state = buildState();
@@ -375,10 +384,11 @@ const routes: Array<[string, RegExp, Handler]> = [
   }],
 
   ['post', /^\/notification-devices$/, () => ok({}, 201)],
-  ['get', /^\/notification-preferences$/, () => ok({ guest_access: state.notifyGuestAccess, guest_access_available: true })],
+  ['get', /^\/notification-preferences$/, () => ok(notificationPreferences())],
   ['put', /^\/notification-preferences$/, (_m, body) => {
-    state.notifyGuestAccess = Boolean(body.guest_access);
-    return ok({ guest_access: state.notifyGuestAccess, guest_access_available: true });
+    if (typeof body.guest_access === 'boolean') state.notifyGuestAccess = body.guest_access;
+    if (typeof body.unmanaged_guest_access === 'boolean') state.notifyUnmanagedGuestAccess = body.unmanaged_guest_access;
+    return ok(notificationPreferences());
   }],
   ['post', /^\/notification-devices\/test$/, () => ok({ sent: false, results: [] })],
 ];

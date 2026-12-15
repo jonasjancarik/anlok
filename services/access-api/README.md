@@ -328,6 +328,12 @@ curl -X PUT "$API_URL/notification-preferences" \
 
 The setting is on by default and is stored in `users.notify_guest_access`.
 
+Guests of an apartment with no active apartment admin (for example an
+"External" apartment for delivery and service people) notify nobody by default.
+Building admins can opt in with `{"unmanaged_guest_access": true}` on the same
+endpoint (stored in `users.notify_unmanaged_guest_access`, off by default);
+other roles get 403.
+
 ## Networking
 
 Because this will be running on a Raspberry PI - likely without a static public IP address or port forwarding, you will need a way of opening it up to recieve HTTP requests. There are multiple ways: traditionally you'd use port forwarding to another server exposed to the Internet, or you can use a service like Cloudflare Tunnels instead.
