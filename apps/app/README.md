@@ -115,7 +115,8 @@ npm run android:release:upload -- v1.0.0
 - Three primary tabs on phones: Unlock, Activity, and Settings. People and apartment management live inside Settings.
 - Passwordless login via magic link (`/auth/magic-links`, `/auth/tokens`)
 - Unlock door (`/doors/unlock`) with an explicit request/success/failure lifecycle; deep links require confirmation before sending a command
-- Settings tabs: Account, People, Apartments (apartments for building admins only)
+- Settings tabs: Account, People, Building (apartments and the door activity log, for building admins only)
+- Apartment and building admins get an offer to turn on notifications after signing in; under Settings → Account they can choose to hear when their guests use the door, and building admins can opt in to guests of apartments without an admin
 - Unlock button style (Green by default, or Minimal) chosen in Settings → Account and saved per device
 - User management: create/edit/delete/toggle active
 - Building admins can search people by name, email, apartment or role (accents are ignored)
