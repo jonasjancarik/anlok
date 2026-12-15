@@ -230,6 +230,7 @@ class ActivityLogSettingsUpdate(BaseModel):
 
 
 class NotificationPreferencesResponse(BaseModel):
+    own_access: bool = False
     guest_access: bool
     guest_access_available: bool
     unmanaged_guest_access: bool = False
@@ -237,6 +238,7 @@ class NotificationPreferencesResponse(BaseModel):
 
 
 class NotificationPreferencesUpdate(BaseModel):
+    own_access: Optional[bool] = None
     guest_access: Optional[bool] = None
     unmanaged_guest_access: Optional[bool] = None
 

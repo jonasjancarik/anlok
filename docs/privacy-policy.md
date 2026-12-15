@@ -41,7 +41,7 @@ Only to run the door system: signing you in, opening the door, showing door acti
 ## Services involved
 
 - **Email:** sign-in codes are sent by email through the email service your server operator has set up. The email address and code pass through that service.
-- **Push notifications:** if you turn them on, notification messages go through Apple's push notification service on iPhone and Google's Firebase Cloud Messaging on Android. The message is a short note about the door activity, such as "Keychain unlocked the door". It can include the label of the PIN or card used and, if access was denied, the reason. If you are a guest, the person who manages your apartment also gets a notification with your name each time you use the door or are turned away. If nobody manages your apartment, building admins who chose to can get these notifications instead. They can turn this off in their settings.
+- **Push notifications:** if you turn them on, notification messages go through Apple's push notification service on iPhone and Google's Firebase Cloud Messaging on Android. The message is a short note about the door activity, such as "Keychain unlocked the door". It can include the label of the PIN or card used and, if access was denied, the reason. You choose in the app whether you're notified each time you open the door; you're always notified when someone tries your PIN or card and is turned away. If you are a guest, the person who manages your apartment also gets a notification with your name each time you use the door or are turned away. If nobody manages your apartment, building admins who chose to can get these notifications instead. They can turn this off in their settings.
 
 Which services are used depends on how your building's server is set up.
 

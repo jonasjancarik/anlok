@@ -25,6 +25,7 @@ type DemoState = {
   apiKeys: ApiKey[];
   events: AccessEvent[];
   fullActivityLog: boolean;
+  notifyOwnAccess: boolean;
   notifyGuestAccess: boolean;
   notifyUnmanagedGuestAccess: boolean;
 };
@@ -126,6 +127,7 @@ const buildState = (): DemoState => {
     events,
     // The demo shows sample names, so it starts with the full log on.
     fullActivityLog: true,
+    notifyOwnAccess: false,
     notifyGuestAccess: true,
     notifyUnmanagedGuestAccess: false,
   };
@@ -134,6 +136,7 @@ const buildState = (): DemoState => {
 let state = buildState();
 
 const notificationPreferences = () => ({
+  own_access: state.notifyOwnAccess,
   guest_access: state.notifyGuestAccess,
   guest_access_available: true,
   unmanaged_guest_access: state.notifyUnmanagedGuestAccess,
@@ -386,6 +389,7 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['post', /^\/notification-devices$/, () => ok({}, 201)],
   ['get', /^\/notification-preferences$/, () => ok(notificationPreferences())],
   ['put', /^\/notification-preferences$/, (_m, body) => {
+    if (typeof body.own_access === 'boolean') state.notifyOwnAccess = body.own_access;
     if (typeof body.guest_access === 'boolean') state.notifyGuestAccess = body.guest_access;
     if (typeof body.unmanaged_guest_access === 'boolean') state.notifyUnmanagedGuestAccess = body.unmanaged_guest_access;
     return ok(notificationPreferences());

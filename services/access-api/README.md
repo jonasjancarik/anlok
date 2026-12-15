@@ -308,6 +308,14 @@ The endpoint sends a test notification to the current user's active APNs/FCM
 devices and returns one result per registered device. It uses the same direct
 provider clients as access-event notifications.
 
+### Your own entries
+
+A person whose PIN, card or account was used is always notified when the
+attempt was denied, since that can mean someone else is trying their
+credential. Successful entries are notified only if they opt in with
+`{"own_access": true}` on `/notification-preferences` (stored in
+`users.notify_own_access`, off by default).
+
 ### Guest notifications for apartment admins
 
 When a guest uses a PIN, card or the app, the apartment admins of the guest's

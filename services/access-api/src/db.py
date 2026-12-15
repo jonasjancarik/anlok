@@ -78,6 +78,11 @@ class User(Base):
     notify_guest_access = Column(
         Boolean, nullable=False, default=True, server_default="1"
     )
+    # Everyone can opt in to hearing about their own successful entries;
+    # denied attempts with their credentials are always sent.
+    notify_own_access = Column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     # Building admins can opt in to guests of apartments that have no admin.
     notify_unmanaged_guest_access = Column(
         Boolean, nullable=False, default=False, server_default="0"
@@ -359,6 +364,11 @@ def migrate_user_schema():
         "users",
         "notify_unmanaged_guest_access",
         "notify_unmanaged_guest_access BOOLEAN NOT NULL DEFAULT 0",
+    )
+    _add_column_if_missing(
+        "users",
+        "notify_own_access",
+        "notify_own_access BOOLEAN NOT NULL DEFAULT 0",
     )
 
 

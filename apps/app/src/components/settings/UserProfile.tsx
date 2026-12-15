@@ -13,7 +13,7 @@ import {
 import { User } from '../../types/entities';
 import { Button, SectionCard, SegmentedControl, palette, styles as uiStyles } from '../common/ui';
 import { ApiKeyManagement } from './ApiKeyManagement';
-import { GuestNotificationSetting } from './GuestNotificationSetting';
+import { NotificationPreferenceSwitches } from './NotificationPreferenceSwitches';
 import { UserForm } from './UserForm';
 
 interface UserProfileProps {
@@ -31,7 +31,7 @@ export const UserProfile = ({ token, user }: UserProfileProps) => {
   const { unlockButtonStyle, setUnlockButtonStyle } = usePreferences();
   const [notificationStatus, setNotificationStatus] = useState(
     notificationsSupported
-      ? 'Get a notification on this phone when someone opens the door.'
+      ? 'Get notifications about the door on this phone. Choose which ones below.'
       : 'Door notifications are available in the mobile app.'
   );
   const [registeringNotifications, setRegisteringNotifications] = useState(false);
@@ -94,7 +94,7 @@ export const UserProfile = ({ token, user }: UserProfileProps) => {
             />
           </View>
         ) : null}
-        <GuestNotificationSetting token={token} />
+        <NotificationPreferenceSwitches token={token} />
         {user.role === 'guest' ? (
           <Text style={uiStyles.subtleText}>
             The person who invited you may get a notification when you use the door, including attempts outside the times they allowed.

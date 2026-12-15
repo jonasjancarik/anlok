@@ -347,12 +347,27 @@ def get_guest_access_watchers(user_ids):
         return watchers
 
 
+def get_users_notified_of_own_access(user_ids):
+    """Those among user_ids who want a notification when they open the door."""
+    if not user_ids:
+        return []
+    with get_db() as db:
+        wanted = {
+            user.id
+            for user in db.query(User)
+            .filter(User.id.in_(user_ids), User.notify_own_access.is_(True))
+            .all()
+        }
+    return [user_id for user_id in user_ids if user_id in wanted]
+
+
 def get_notification_preferences(user_id):
     with get_db() as db:
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             return None
         return {
+            "own_access": bool(user.notify_own_access),
             "guest_access": bool(user.notify_guest_access),
             "guest_access_available": user.role in GUEST_WATCHER_ROLES,
             "unmanaged_guest_access": bool(user.notify_unmanaged_guest_access),
@@ -361,7 +376,7 @@ def get_notification_preferences(user_id):
 
 
 def set_notification_preferences(
-    user_id, guest_access=None, unmanaged_guest_access=None
+    user_id, guest_access=None, unmanaged_guest_access=None, own_access=None
 ):
     with get_db() as db:
         user = db.query(User).filter(User.id == user_id).first()
@@ -371,5 +386,7 @@ def set_notification_preferences(
             user.notify_guest_access = guest_access
         if unmanaged_guest_access is not None:
             user.notify_unmanaged_guest_access = unmanaged_guest_access
+        if own_access is not None:
+            user.notify_own_access = own_access
         db.commit()
     return get_notification_preferences(user_id)

@@ -415,7 +415,8 @@ def _send_to_users(
 def send_access_event_notifications(
     access_event_id, event=None, record_deliveries=True
 ):
-    """Notify the people whose credential or account was used, and the
+    """Notify the people whose credential or account was used (always for
+    denied attempts, for successful ones only if they opted in), and the
     apartment admins of any guest among them.
 
     When the activity log is anonymized the caller passes the event as it was
@@ -432,8 +433,19 @@ def send_access_event_notifications(
         return
 
     data = _notification_data(event, access_event_id)
+    # Denied attempts with someone's credential may mean misuse, so they always
+    # go out; successful entries only to people who asked for them.
+    own_recipients = user_ids
+    if event.get("outcome") == "granted":
+        try:
+            own_recipients = access_event_store.get_users_notified_of_own_access(
+                user_ids
+            )
+        except Exception as error:
+            logger.error("Failed to read notification settings: %s", error)
+            own_recipients = []
     _send_to_users(
-        user_ids,
+        own_recipients,
         _event_title(event),
         _event_body(event),
         data,
@@ -447,7 +459,7 @@ def send_access_event_notifications(
         logger.error("Failed to look up who to tell about a guest: %s", error)
         return
 
-    already_notified = set(user_ids)
+    already_notified = set(own_recipients)
     guest_data = dict(data, type="guest_access_event")
     for watch in guest_watchers:
         watcher_ids = [

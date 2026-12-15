@@ -100,6 +100,7 @@ export interface ActivityLogSettings {
 }
 
 export interface NotificationPreferences {
+  own_access?: boolean;
   guest_access: boolean;
   guest_access_available: boolean;
   unmanaged_guest_access?: boolean;

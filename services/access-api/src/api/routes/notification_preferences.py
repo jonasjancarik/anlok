@@ -45,6 +45,7 @@ def update_notification_preferences(
         current_user.id,
         guest_access=update.guest_access,
         unmanaged_guest_access=update.unmanaged_guest_access,
+        own_access=update.own_access,
     )
     if preferences is None:
         raise APIException(status_code=404, detail="User not found")

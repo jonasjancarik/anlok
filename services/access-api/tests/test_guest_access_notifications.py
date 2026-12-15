@@ -65,7 +65,8 @@ class GuestAccessNotificationTests(DatabaseTestMixin, unittest.TestCase):
         sent = self.send(self.guest_event())
 
         recipients = {user_id: body for user_id, _, body, _ in sent}
-        self.assertIn(self.guest_id, recipients)
+        # The guest didn't ask to hear about their own entries.
+        self.assertNotIn(self.guest_id, recipients)
         self.assertEqual(
             recipients[self.manager_id], "Eva (cleaning) opened the door with their PIN."
         )
@@ -83,7 +84,9 @@ class GuestAccessNotificationTests(DatabaseTestMixin, unittest.TestCase):
         self.assertEqual(manager[0][3], "guest_access_event")
 
     def test_residents_do_not_notify_apartment_admins(self):
-        sent = self.send(self.guest_event(user_id=self.resident_id))
+        sent = self.send(
+            self.guest_event(user_id=self.resident_id, outcome="denied")
+        )
         self.assertEqual([s[0] for s in sent], [self.resident_id])
 
     def test_apartment_admin_can_turn_guest_notifications_off(self):
@@ -93,6 +96,7 @@ class GuestAccessNotificationTests(DatabaseTestMixin, unittest.TestCase):
         self.assertEqual(
             response.json(),
             {
+                "own_access": False,
                 "guest_access": True,
                 "guest_access_available": True,
                 "unmanaged_guest_access": False,
@@ -133,7 +137,7 @@ class GuestAccessNotificationTests(DatabaseTestMixin, unittest.TestCase):
 
         # Off by default: nobody hears about the external guest.
         sent = self.send(self.guest_event(user_id=external_guest_id))
-        self.assertEqual([s[0] for s in sent], [external_guest_id])
+        self.assertEqual(sent, [])
 
         response = self.client.get("/notification-preferences", headers=headers)
         self.assertFalse(response.json()["unmanaged_guest_access"])
@@ -156,7 +160,7 @@ class GuestAccessNotificationTests(DatabaseTestMixin, unittest.TestCase):
         sent = self.send(self.guest_event())
         self.assertEqual(
             sorted(s[0] for s in sent),
-            sorted([self.guest_id, self.manager_id, self.admin_id]),
+            sorted([self.manager_id, self.admin_id]),
         )
 
     def test_apartment_admins_cannot_follow_other_apartments(self):
@@ -166,6 +170,24 @@ class GuestAccessNotificationTests(DatabaseTestMixin, unittest.TestCase):
             headers={"X-API-Key": self.manager_key},
         )
         self.assertEqual(response.status_code, 403)
+
+
+    def test_own_entries_are_opt_in_but_denied_attempts_always_notify(self):
+        resident_key = "resident-key-for-tests-gggg"
+        store_key(resident_key, self.resident_id, "full")
+        headers = {"X-API-Key": resident_key}
+        own_event = self.guest_event(user_id=self.resident_id)
+
+        self.assertEqual(self.send(own_event), [])
+        denied = self.send(dict(own_event, outcome="denied", reason="inactive_user"))
+        self.assertEqual([s[0] for s in denied], [self.resident_id])
+
+        response = self.client.put(
+            "/notification-preferences", json={"own_access": True}, headers=headers
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["own_access"])
+        self.assertEqual([s[0] for s in self.send(own_event)], [self.resident_id])
 
 
 if __name__ == "__main__":
