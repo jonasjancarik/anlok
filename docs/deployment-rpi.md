@@ -109,3 +109,13 @@ The `APNS_*` and `FCM_*` lines were appended to
 `/home/pi/anlok-secrets/env.before-push`. Both credentials were checked to
 load (FCM token refresh, APNs JWT signing) and `/health` returned ok after the
 restart. At that point one Android device and no iPhone was registered.
+
+## Guest notifications for apartment admins (2026-12-15)
+
+Deployed `c0065dd` (from `7588a84`). The database was backed up first to
+`/home/pi/anlok-recovery/20261215T2155Z-guest-notifications/data-before-pull.db`.
+On start the migration added `users.notify_guest_access`, on for every user.
+After the restart `/health` returned ok, `/notification-preferences` returned
+401 without auth and `integrity_check` was ok. Push was confirmed on one
+Android phone with a test sent directly through Firebase; a real guest entry
+and an iPhone have not been tested.
