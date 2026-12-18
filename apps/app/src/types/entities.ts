@@ -49,6 +49,7 @@ export interface Apartment {
   id: number;
   number: string;
   description: string;
+  full_activity_log?: boolean;
   users?: User[];
 }
 

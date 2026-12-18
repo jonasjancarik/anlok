@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { api, apiErrorMessage, authHeaders } from '../../lib/api';
 import { ActivityLogSettings as ActivityLogSettingsData } from '../../types/entities';
 import { Banner, Button, SectionCard, palette, styles as uiStyles } from '../common/ui';
+import { ApartmentActivityLog } from './ApartmentActivityLog';
 
 export const ActivityLogSettings = ({ token }: { token: string }) => {
   const [settings, setSettings] = useState<ActivityLogSettingsData | null>(null);
@@ -64,7 +65,7 @@ export const ActivityLogSettings = ({ token }: { token: string }) => {
       ? undefined
       : fullLog
         ? 'The log records who opened the door, their apartment, and the PIN or card they used. Residents see their own entries and apartment admins see their apartment.'
-        : 'The log records when the door was opened, how, and whether it was allowed, but not who opened it. Only building admins see it, which is enough to check that the reader and door work.';
+        : 'The log records when the door was opened, how, and whether it was allowed, but not who opened it, unless you turn on names for an apartment below. That is enough to check that the reader and door work.';
 
   return (
     <SectionCard title="Door activity log" description={description}>
@@ -108,6 +109,8 @@ export const ActivityLogSettings = ({ token }: { token: string }) => {
           }}
         />
       ) : null}
+
+      {settings && !fullLog && !confirming ? <ApartmentActivityLog token={token} /> : null}
 
       {settings && !fullLog && confirming ? (
         <View style={localStyles.confirmPanel}>

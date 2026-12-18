@@ -38,6 +38,7 @@ const buildState = (): DemoState => {
     { id: 2, number: '2', description: 'First floor, left' },
     { id: 3, number: '3', description: 'First floor, right' },
     { id: 4, number: '4', description: 'Attic' },
+    { id: 5, number: 'External', description: 'Contractors and services', full_activity_log: true },
   ];
   const apartmentFor = (number: string) => apartments.find((item) => item.number === number)!;
 
@@ -185,7 +186,10 @@ const recordUnlock = () => {
     source: 'app',
     metadata: {},
   };
-  state.events.unshift(state.fullActivityLog ? {
+  const apartmentLogged = state.apartments.some(
+    (item) => item.id === admin.apartment_id && item.full_activity_log,
+  );
+  state.events.unshift(state.fullActivityLog || apartmentLogged ? {
     ...base,
     user_id: admin.id,
     user_name: admin.name,
@@ -311,8 +315,9 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['put', /^\/apartments\/(\d+)$/, (m, body) => {
     const apartment = state.apartments.find((item) => item.id === Number(m[1]));
     if (!apartment) throw new DemoHttpError(404, 'Apartment not found.');
-    apartment.number = String(body.number);
-    apartment.description = String(body.description ?? '');
+    if (body.number !== undefined) apartment.number = String(body.number);
+    if (body.description !== undefined) apartment.description = String(body.description ?? '');
+    if (body.full_activity_log !== undefined) apartment.full_activity_log = Boolean(body.full_activity_log);
     return ok(apartment);
   }],
   ['delete', /^\/apartments\/(\d+)$/, (m) => {
