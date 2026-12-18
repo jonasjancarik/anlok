@@ -216,7 +216,7 @@ export const ActivityScreen = () => {
         <Banner
           type="info"
           text={user?.role === 'admin'
-            ? 'New entries show when and how the door was opened, but not who opened it. You can change this in Settings, under Building.'
+            ? 'The log shows when and how the door was opened, but not who opened it. To record names for everyone or only for chosen apartments, go to Settings, under Building.'
             : 'This building doesn’t record who opened the door, so your own PIN, card, and app entries don’t appear here.'}
         />
       ) : null}
