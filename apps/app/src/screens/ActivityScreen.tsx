@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Banner, Button, ScreenHeader, Screen, SegmentedControl, palette, useTabBarInset } from '../components/common/ui';
+import { Banner, Button, Input, ScreenHeader, Screen, SegmentedControl, palette, useTabBarInset } from '../components/common/ui';
 import { useAuth } from '../contexts/AuthContext';
 import { api, apiErrorMessage, authHeaders } from '../lib/api';
 import { parseServerDate, relativeDayLabel, toLocalTime } from '../lib/time';
@@ -73,7 +73,16 @@ export const ActivityScreen = () => {
   const [error, setError] = useState('');
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [fullLogEnabled, setFullLogEnabled] = useState<boolean | null>(null);
+  const [searchText, setSearchText] = useState('');
+  const [search, setSearch] = useState('');
   const hasLoadedRef = useRef(false);
+  const requestRef = useRef(0);
+
+  // Wait until typing pauses before asking the server.
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchText.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [searchText]);
 
   const fetchEvents = useCallback(async (isRefresh = false) => {
     if (!token) return;
@@ -84,12 +93,15 @@ export const ActivityScreen = () => {
       setLoading(true);
     }
     setError('');
+    const requestId = ++requestRef.current;
 
     try {
       const response = await api.get<AccessEvent[]>('/access-events', {
         headers: authHeaders(token),
-        params: { limit: 100 },
+        params: search ? { limit: 200, q: search } : { limit: 100 },
       });
+      // A slower, older search must not replace newer results.
+      if (requestId !== requestRef.current) return;
       setEvents(response.data);
       setUpdatedAt(new Date());
       // Older door servers don't have this setting; show no note for them.
@@ -99,10 +111,12 @@ export const ActivityScreen = () => {
     } catch (nextError) {
       setError(apiErrorMessage(nextError, 'Couldn’t load door activity. Check your connection and try again.'));
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (requestId === requestRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [token]);
+  }, [token, search]);
 
   useFocusEffect(
     useCallback(() => {
@@ -202,6 +216,21 @@ export const ActivityScreen = () => {
         )}
       />
 
+      <View style={screenStyles.searchBox}>
+        <Feather name="search" size={18} color={palette.subtle} style={screenStyles.searchIcon} />
+        <Input
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder="Search by name, apartment, PIN or card"
+          accessibilityLabel="Search door activity"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          style={screenStyles.searchInput}
+        />
+      </View>
+
       <SegmentedControl
         options={[
           { key: 'all', label: 'All', count: filterCounts.all },
@@ -251,16 +280,20 @@ export const ActivityScreen = () => {
               <Feather name={filter === 'denied' ? 'check-circle' : 'clock'} size={24} color={palette.primary} />
             </View>
             <Text style={screenStyles.emptyTitle}>
-              {events.length === 0
-                ? 'No door activity yet'
-                : filter === 'denied'
-                  ? 'No denied attempts'
-                  : 'No granted entries'}
+              {events.length === 0 && search
+                ? 'Nothing found'
+                : events.length === 0
+                  ? 'No door activity yet'
+                  : filter === 'denied'
+                    ? 'No denied attempts'
+                    : 'No granted entries'}
             </Text>
             <Text style={screenStyles.emptyCopy}>
-              {events.length === 0
-                ? 'Unlocks, PIN entries, and card scans will appear here as they happen.'
-                : 'Choose another filter to see the rest of the activity.'}
+              {events.length === 0 && search
+                ? `No door activity matches “${search}”. Try a shorter word or check the spelling.`
+                : events.length === 0
+                  ? 'Unlocks, PIN entries, and card scans will appear here as they happen.'
+                  : 'Choose another filter to see the rest of the activity.'}
             </Text>
           </View>
         ) : null}
@@ -294,6 +327,17 @@ const screenStyles = StyleSheet.create({
   headerStack: {
     gap: 16,
     marginBottom: 4,
+  },
+  searchBox: {
+    justifyContent: 'center',
+  },
+  searchIcon: {
+    left: 14,
+    position: 'absolute',
+    zIndex: 1,
+  },
+  searchInput: {
+    paddingLeft: 42,
   },
   sectionTitle: {
     color: palette.muted,

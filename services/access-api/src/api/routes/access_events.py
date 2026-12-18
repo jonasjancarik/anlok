@@ -22,7 +22,8 @@ def list_access_events(
     current_user: User = Depends(get_current_user),
     limit: int = Query(50, ge=1, le=200),
     user_id: int | None = Query(None),
+    q: str | None = Query(None, max_length=200),
 ):
     return access_event_store.list_access_events(
-        current_user, limit=limit, user_id=user_id
+        current_user, limit=limit, user_id=user_id, search=q
     )

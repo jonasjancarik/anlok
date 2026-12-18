@@ -136,3 +136,13 @@ The migration added `users.notify_own_access`, off for everyone; it was turned o
 by hand for user 9 (the only person with a registered phone), so their own
 entries keep notifying them. Denied attempts always notify. `/health` and
 `integrity_check` were ok after the restart.
+
+## Names for single apartments and log search (2026-12-18)
+
+Deployed `3b0b522`, backup in
+`/home/pi/anlok-recovery/20261218T1400Z-apartment-log/data-before-pull.db`.
+The migration added `apartments.full_activity_log`, off everywhere; it was then
+turned on for apartment 13 ("External"), so entries by contractors and service
+workers are recorded with names while the building-wide full log stays off.
+`/health` and `integrity_check` were ok after the restart. A real entry from
+External has not been checked yet.

@@ -19,7 +19,10 @@ credential's owner while the log is anonymized. To remove personal data from
 events recorded earlier, snapshot the database and run
 `python3 scripts/anonymize_activity_log.py` (use `--dry-run` first). It
 uses only the standard library, so it does not touch the relay's GPIO pin.
-Clients can read those events through `/access-events`, scoped by role. The Expo app
+Clients can read those events through `/access-events`, scoped by role. Add
+`q` to search them: every word must appear in the person's name or email, the
+apartment, the PIN or card label, or the method and outcome, ignoring case and
+accents (`q=jancarik card`). Search reads at most the newest 20,000 events. The Expo app
 can also register native APNs or FCM push tokens through `/notification-devices` so
 the backend can send access-event notifications directly through Apple and Google
 without exposing notification credentials to clients.

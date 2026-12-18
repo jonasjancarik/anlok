@@ -177,6 +177,31 @@ class ActivityLogPrivacyTests(DatabaseTestMixin, unittest.TestCase):
         self.assertFalse(response.json()["full_activity_log"])
         self.assertTrue(self.record_event(resident_two_id, apartment_two_id)["is_anonymized"])
 
+    def test_admin_can_search_the_log(self):
+        activity_log_settings.set_full_activity_log_enabled(True, self.admin_id)
+        with db.get_db() as session:
+            session.get(db.User, self.resident_id).name = "Jonáš Jančařík"
+            session.commit()
+        resident_two_id = self.user_ids["resident2@example.com"]
+        self.record_event(self.resident_id, 1)
+        self.record_event(resident_two_id, 2)
+
+        def search(query, key=None):
+            response = self.client.get(
+                "/access-events",
+                params={"q": query},
+                headers={"X-API-Key": key or self.admin_key},
+            )
+            self.assertEqual(response.status_code, 200)
+            return [event["user_name"] for event in response.json()]
+
+        self.assertEqual(search("jancarik"), ["Jonáš Jančařík"])
+        self.assertEqual(search("JANČAŘÍK pin"), ["Jonáš Jančařík"])
+        self.assertEqual(search("resident two contractor"), ["Resident Two"])
+        self.assertEqual(search("nobody"), [])
+        # Searching stays within what the person may see.
+        self.assertEqual(search("resident two", key=self.resident_key), [])
+
 
 if __name__ == "__main__":
     unittest.main()

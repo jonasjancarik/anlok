@@ -224,7 +224,19 @@ const routes: Array<[string, RegExp, Handler]> = [
     state.fullActivityLog = Boolean(body.full_log_enabled);
     return ok({ full_log_enabled: state.fullActivityLog, updated_at: new Date().toISOString() });
   }],
-  ['get', /^\/access-events$/, (_m, _b, params) => ok(state.events.slice(0, Number(params.limit) || 100))],
+  ['get', /^\/access-events$/, (_m, _b, params) => {
+    const fold = (value: unknown) => String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const terms = fold(params.q).split(/\s+/).filter(Boolean);
+    const matches = terms.length === 0 ? state.events : state.events.filter((item) => {
+      const text = fold([
+        item.user_name, item.user_email, item.actor_user_name, item.credential_label,
+        item.apartment_number, item.reason, item.method, item.outcome,
+        item.method === 'rfid' ? 'card' : item.method === 'remote_unlock' ? 'app' : '',
+      ].filter(Boolean).join(' '));
+      return terms.every((term) => text.includes(term));
+    });
+    return ok(matches.slice(0, Number(params.limit) || 100));
+  }],
 
   ['get', /^\/users$/, () => ok(state.users)],
   ['post', /^\/users$/, (_m, body) => {

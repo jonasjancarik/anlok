@@ -1,5 +1,6 @@
 import datetime
 import json
+import unicodedata
 
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
@@ -108,7 +109,45 @@ def save_access_event(
         return _access_event_to_dict(event)
 
 
-def list_access_events(current_user, limit=50, user_id=None):
+# Words people may type for each way of opening the door, as the apps show it.
+_METHOD_SEARCH_WORDS = {
+    "pin": "pin code",
+    "rfid": "rfid card tag chip",
+    "remote_unlock": "app remote phone",
+}
+_OUTCOME_SEARCH_WORDS = {
+    "granted": "granted allowed opened",
+    "denied": "denied refused rejected",
+}
+# Searching reads events newest first and stops after this many.
+SEARCH_SCAN_LIMIT = 20000
+
+
+def normalize_search_text(value):
+    """Lower-case text and drop accents, so "jancarik" finds "Jančařík"."""
+    decomposed = unicodedata.normalize("NFKD", str(value or ""))
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch)).casefold()
+
+
+def _event_search_text(event):
+    parts = [
+        event.get("user_name"),
+        event.get("user_email"),
+        event.get("actor_user_name"),
+        event.get("credential_label"),
+        event.get("apartment_number"),
+        event.get("reason"),
+        (event.get("reason") or "").replace("_", " "),
+        event.get("source"),
+        event.get("method"),
+        _METHOD_SEARCH_WORDS.get(event.get("method"), ""),
+        event.get("outcome"),
+        _OUTCOME_SEARCH_WORDS.get(event.get("outcome"), ""),
+    ]
+    return normalize_search_text(" ".join(str(part) for part in parts if part))
+
+
+def list_access_events(current_user, limit=50, user_id=None, search=None):
     bounded_limit = max(1, min(int(limit), 200))
 
     with get_db() as db:
@@ -135,12 +174,28 @@ def list_access_events(current_user, limit=50, user_id=None):
                 or_(AccessEvent.user_id == user_id, AccessEvent.actor_user_id == user_id)
             )
 
-        events = (
-            query.order_by(AccessEvent.created_at.desc(), AccessEvent.id.desc())
-            .limit(bounded_limit)
-            .all()
-        )
-        return [_access_event_to_dict(event) for event in events]
+        query = query.order_by(AccessEvent.created_at.desc(), AccessEvent.id.desc())
+        terms = normalize_search_text(search).split()
+        if not terms:
+            events = query.limit(bounded_limit).all()
+            return [_access_event_to_dict(event) for event in events]
+
+        # Names may carry accents, which SQLite can't fold, so the scoped
+        # events are matched here, newest first, until the page is full.
+        matches = []
+        page_size = 500
+        for offset in range(0, SEARCH_SCAN_LIMIT, page_size):
+            page = query.offset(offset).limit(page_size).all()
+            for event in page:
+                item = _access_event_to_dict(event)
+                text_value = _event_search_text(item)
+                if all(term in text_value for term in terms):
+                    matches.append(item)
+                    if len(matches) >= bounded_limit:
+                        return matches
+            if len(page) < page_size:
+                break
+        return matches
 
 
 def get_access_event_summary(event_id):
