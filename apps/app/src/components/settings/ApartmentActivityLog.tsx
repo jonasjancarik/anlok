@@ -76,15 +76,15 @@ export const ApartmentActivityLog = ({ token }: { token: string }) => {
               </View>
               <Switch
                 accessibilityLabel={`Record names for ${apartmentName(apartment)}`}
-                value={enabled || confirming}
+                value={enabled}
                 disabled={savingId !== null}
                 onValueChange={(next) => {
-                  if (next) {
-                    setConfirmingId(apartment.id);
-                  } else if (confirming) {
-                    setConfirmingId(null);
-                  } else {
+                  if (!next) {
                     void save(apartment, false);
+                  } else {
+                    // The switch stays off until the GDPR check is confirmed;
+                    // tapping it again closes the check.
+                    setConfirmingId(confirming ? null : apartment.id);
                   }
                 }}
                 trackColor={{ true: palette.danger, false: palette.border }}
