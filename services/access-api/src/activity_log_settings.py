@@ -4,13 +4,18 @@ The full log is off by default. While it is off, access events are stored
 without the person, credential and apartment, and the reader's text log does
 not name people either. Turning it on makes the building operator responsible
 for handling that personal data under the GDPR.
+
+Administrators can also keep a named log for single apartments, for example
+the one that holds contractors' and service workers' accounts. An event is
+then stored in full only when every person it names belongs to such an
+apartment.
 """
 
 import datetime
 import threading
 import time
 
-from src.db import ServerSetting, get_db
+from src.db import Apartment, ServerSetting, User, get_db
 from src.logger import logger
 
 FULL_ACTIVITY_LOG_KEY = "full_activity_log"
@@ -88,6 +93,69 @@ def set_full_activity_log_enabled(enabled, updated_by_user_id=None):
         updated_by_user_id,
     )
     return get_activity_log_settings()
+
+
+def apartments_with_full_log():
+    """Return the ids of apartments whose log keeps names."""
+    try:
+        with get_db() as db:
+            rows = (
+                db.query(Apartment.id)
+                .filter(Apartment.full_activity_log.is_(True))
+                .all()
+            )
+    except Exception as error:
+        logger.error("Could not read apartment log settings: %s", error)
+        return set()
+    return {row[0] for row in rows}
+
+
+def is_event_fully_logged(apartment_id=None, user_ids=()):
+    """Decide whether an access event may be stored with names.
+
+    The building-wide full log covers every event. Otherwise the event's
+    apartment and the apartment of every person it names must have the
+    apartment log turned on; anything unknown keeps the event anonymous.
+    """
+    if is_full_activity_log_enabled():
+        return True
+    logged = apartments_with_full_log()
+    if not logged:
+        return False
+    apartment_ids = set()
+    if apartment_id is not None:
+        apartment_ids.add(apartment_id)
+    ids = {user_id for user_id in user_ids if user_id is not None}
+    if ids:
+        try:
+            with get_db() as db:
+                rows = db.query(User.id, User.apartment_id).filter(User.id.in_(ids)).all()
+        except Exception as error:
+            logger.error("Could not read users for the activity log: %s", error)
+            return False
+        if len(rows) != len(ids):
+            return False
+        apartment_ids.update(row[1] for row in rows)
+    if not apartment_ids or None in apartment_ids:
+        return False
+    return apartment_ids <= logged
+
+
+def set_apartment_full_log(apartment_id, enabled, updated_by_user_id=None):
+    with get_db() as db:
+        apartment = db.query(Apartment).filter(Apartment.id == apartment_id).first()
+        if not apartment:
+            return None
+        apartment.full_activity_log = bool(enabled)
+        db.commit()
+        db.refresh(apartment)
+    logger.warning(
+        "Activity log with names turned %s for apartment %s by user %s",
+        "on" if enabled else "off",
+        apartment_id,
+        updated_by_user_id,
+    )
+    return apartment
 
 
 def user_for_log(user):

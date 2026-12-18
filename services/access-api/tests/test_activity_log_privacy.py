@@ -112,6 +112,71 @@ class ActivityLogPrivacyTests(DatabaseTestMixin, unittest.TestCase):
         activity_log_settings.set_full_activity_log_enabled(True, self.admin_id)
         self.assertIn("Resident One", activity_log_settings.user_for_log(user))
 
+    def record_event(self, user_id, apartment_id, metadata=None):
+        with patch.object(access_events, "_dispatch_notifications"):
+            return access_events.record_access_event(
+                method="pin",
+                outcome="granted",
+                user_id=user_id,
+                credential_id=3,
+                credential_label="Contractor PIN",
+                apartment_id=apartment_id,
+                source="reader",
+                metadata=metadata,
+            )
+
+    def test_admin_can_keep_a_named_log_for_one_apartment(self):
+        resident_two_id = self.user_ids["resident2@example.com"]
+        with db.get_db() as session:
+            apartment_two_id = session.get(db.User, resident_two_id).apartment_id
+        resident_two_key = "resident-two-key-for-tests-eeee"
+        store_key(resident_two_key, resident_two_id, "full")
+
+        response = self.client.put(
+            f"/apartments/{apartment_two_id}",
+            json={"full_activity_log": True},
+            headers={"X-API-Key": resident_two_key},
+        )
+        self.assertEqual(response.status_code, 403)
+
+        response = self.client.put(
+            f"/apartments/{apartment_two_id}",
+            json={"full_activity_log": True},
+            headers={"X-API-Key": self.admin_key},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["full_activity_log"])
+        self.assertEqual(response.json()["number"], "2")
+
+        logged = self.record_event(resident_two_id, apartment_two_id)
+        self.assertFalse(logged["is_anonymized"])
+        self.assertEqual(logged["user_name"], "Resident Two")
+
+        # Other apartments stay anonymous.
+        other = self.record_event(self.resident_id, 1)
+        self.assertTrue(other["is_anonymized"])
+        self.assertIsNone(other["user_id"])
+
+        # A shared PIN that also names someone from another apartment stays
+        # anonymous, so that person is not logged through it.
+        shared = self.record_event(
+            resident_two_id,
+            apartment_two_id,
+            metadata={
+                "shared_pin_match": True,
+                "matched_user_ids": [resident_two_id, self.resident_id],
+            },
+        )
+        self.assertTrue(shared["is_anonymized"])
+
+        response = self.client.put(
+            f"/apartments/{apartment_two_id}",
+            json={"full_activity_log": False},
+            headers={"X-API-Key": self.admin_key},
+        )
+        self.assertFalse(response.json()["full_activity_log"])
+        self.assertTrue(self.record_event(resident_two_id, apartment_two_id)["is_anonymized"])
+
 
 if __name__ == "__main__":
     unittest.main()

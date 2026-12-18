@@ -8,7 +8,13 @@ method, outcome, reason and source, but not the person, credential or
 apartment, and the reader's text log does not name people. A building admin can
 turn on the full activity log in the app's settings (`PUT
 /settings/activity-log`); whoever runs the building is then responsible for
-handling that personal data under the GDPR. Push notifications still reach the
+handling that personal data under the GDPR. Admins can also record names for
+single apartments only, for example one that holds contractors' and service
+workers' accounts (`PUT /apartments/{id}` with `{"full_activity_log": true}`).
+An event is then stored with names only when its apartment and every person it
+names, including everyone matched by a shared PIN, belong to such apartments;
+everything else stays anonymized. Apartment admins of such an apartment see its
+named entries too. Turning the setting off affects new events only. Push notifications still reach the
 credential's owner while the log is anonymized. To remove personal data from
 events recorded earlier, snapshot the database and run
 `python3 scripts/anonymize_activity_log.py` (use `--dry-run` first). It

@@ -66,11 +66,13 @@ class ApartmentResponse(BaseModel):
     id: int
     number: str
     description: Optional[str]
+    full_activity_log: bool = False
 
 
 class ApartmentUpdate(BaseModel):
     number: Optional[str] = None
     description: Optional[str] = None
+    full_activity_log: Optional[bool] = None
 
 
 class User(BaseModel):

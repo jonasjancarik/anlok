@@ -60,6 +60,7 @@ def apartment_return_format(apartment):
         "id": apartment.id,
         "number": apartment.number,
         "description": apartment.description,
+        "full_activity_log": bool(getattr(apartment, "full_activity_log", False)),
     }
 
 

@@ -4,6 +4,7 @@ from ..exceptions import APIException
 from ..utils import apartment_return_format
 from ..dependencies import get_current_user
 import src.db as db
+import src.activity_log_settings as activity_log_settings
 
 router = APIRouter(prefix="/apartments", tags=["apartments"])
 
@@ -39,9 +40,13 @@ def update_apartment(
 ):
     if current_user.role != "admin":
         raise APIException(status_code=403, detail="Admin access required")
-    apartment = db.update_apartment(
-        apartment_id, updated_apartment.dict(exclude_unset=True)
-    )
+    changes = updated_apartment.dict(exclude_unset=True)
+    full_log = changes.pop("full_activity_log", None)
+    apartment = db.update_apartment(apartment_id, changes)
+    if apartment and full_log is not None:
+        apartment = activity_log_settings.set_apartment_full_log(
+            apartment_id, full_log, updated_by_user_id=current_user.id
+        )
     if apartment:
         return apartment_return_format(apartment)
     raise APIException(status_code=404, detail="Apartment not found")

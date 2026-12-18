@@ -59,6 +59,11 @@ class Apartment(Base):
         String, unique=True, nullable=False
     )  # todo: rename to "name", it's a string and we should have the flexibility to use any name, not just numbers
     description = Column(String)
+    # Building admins can keep a named activity log for one apartment, such
+    # as the one for contractors, while the rest of the log stays anonymous.
+    full_activity_log = Column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     users = relationship("User", back_populates="apartment", lazy="joined")
 
 
@@ -351,6 +356,17 @@ def migrate_access_event_schema():
     )
 
 
+def migrate_apartment_schema():
+    if engine.dialect.name != "sqlite":
+        return
+
+    _add_column_if_missing(
+        "apartments",
+        "full_activity_log",
+        "full_activity_log BOOLEAN NOT NULL DEFAULT 0",
+    )
+
+
 def migrate_user_schema():
     if engine.dialect.name != "sqlite":
         return
@@ -379,6 +395,7 @@ def init_db():
     migrate_notification_schema()
     migrate_api_key_schema()
     migrate_access_event_schema()
+    migrate_apartment_schema()
     migrate_user_schema()
 
 

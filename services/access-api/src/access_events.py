@@ -2,7 +2,7 @@ import asyncio
 import threading
 
 import src.access_event_store as access_event_store
-from src.activity_log_settings import is_full_activity_log_enabled
+from src.activity_log_settings import is_event_fully_logged
 from src.logger import logger
 from src.notifications import send_access_event_notifications
 
@@ -52,7 +52,9 @@ def record_access_event(
     metadata=None,
     notify=True,
 ):
-    full_log = is_full_activity_log_enabled()
+    named_user_ids = [user_id, actor_user_id]
+    named_user_ids.extend((metadata or {}).get("matched_user_ids") or [])
+    full_log = is_event_fully_logged(apartment_id, named_user_ids)
     full_event = {
         "method": method,
         "outcome": outcome,
